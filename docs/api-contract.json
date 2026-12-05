@@ -26,6 +26,7 @@
       "GetMapping{\"/students\",\"/teachers\"}",
       "PatchMapping\"/offerings/{id}/status\"",
       "PatchMapping\"/users/{id}\"",
+      "PostMapping\"/grades/{id}/reopen\"",
       "PostMapping\"/offerings\"",
       "PostMapping\"/students\"",
       "PostMapping\"/teacher-choices/{id}/assign\"",
@@ -42,6 +43,7 @@
       "GetMapping\"/advising/state\"",
       "GetMapping\"/dashboard/me\"",
       "GetMapping\"/drop/eligible\"",
+      "GetMapping\"/grades\"",
       "GetMapping\"/routine/me\"",
       "PostMapping\"/advising/confirm\"",
       "PostMapping\"/advising/select\"",
@@ -63,12 +65,11 @@
     ],
     "TeacherGradebookController.java": [
       "GetMapping\"/sections/{section}/gradebook\"",
-      "PostMapping\"/grades/calculate\"",
       "PostMapping\"/grades/save\"",
       "RequestMapping\"/api/teacher\""
     ]
   },
-  "schemaSha256": "7603aae24c8146b84448cfa18d93c400e20ab795d5b221fd15fcb537211ae33d",
+  "schemaSha256": "e885bb7bd497fd08ded783d64de678974db5f12690ef169bac8472dc9a6a99d0",
   "pages": [
     "admin/advising-control.html",
     "admin/alumni-card.html",
@@ -82,6 +83,7 @@
     "student/advising.html",
     "student/dashboard.html",
     "student/drop.html",
+    "student/grade-report.html",
     "student/routine.html",
     "teacher/attendance.html",
     "teacher/course-selection.html",
@@ -108,6 +110,8 @@
     "gradebooks",
     "notices",
     "prerequisite_records",
+    "published_assessment_marks",
+    "results",
     "rooms",
     "section_assessments",
     "section_schedules",

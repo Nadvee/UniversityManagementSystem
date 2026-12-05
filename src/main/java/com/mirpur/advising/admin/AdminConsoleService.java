@@ -1,5 +1,6 @@
 package com.mirpur.advising.admin;
 import com.mirpur.advising.advising.AdvisingService;
+import com.mirpur.advising.grade.GradeReportService;
 import com.mirpur.advising.shared.security.Access;
 import java.util.*;
 import org.springframework.stereotype.Service;
@@ -12,8 +13,10 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     private final AdvisingService advising;
     private final AccountDeletionService accounts;
     private final OfferingDeletionService offerings;
-    public AdminConsoleService(AdminRepository db, Access access, AdminService admin, AdvisingService advising, AccountDeletionService accounts, OfferingDeletionService offerings) {
+    private final GradeReportService grades;
+    public AdminConsoleService(AdminRepository db, Access access, AdminService admin, AdvisingService advising, AccountDeletionService accounts, OfferingDeletionService offerings, GradeReportService grades) {
         this.db=db; this.access=access; this.admin=admin; this.advising=advising; this.accounts=accounts; this.offerings=offerings;
+        this.grades=grades;
     }
     public Object accounts(String role,String q,int page) {
         page=Math.max(1,page); String query="%"+q.trim()+"%";
@@ -21,7 +24,11 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     }
     public Object student(Map<String,Object> body) { return admin.account(access.id(),"STUDENT",body); }
     public Object teacher(Map<String,Object> body) { return admin.account(access.id(),"TEACHER",body); }
-    public Object studentDetail(long id) { return Map.of("profile",db.studentDetailStudentsRecord(id),"state",advising.state(id)); }
+    @Transactional(readOnly=true, isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public Object studentDetail(long id) {
+        return Map.of("profile",db.studentDetailStudentsRecord(id),"state",advising.state(id),"gradeReport",grades.adminReport(id));
+    }
+    public Map<String,String> reopenGrade(long id) { return grades.reopen(id); }
     public Object teacherDetail(long id) { return Map.of("profile",db.teacherDetailTeachersRecord(id),"sections",db.teacherDetailCatalogueList(id,db.semester()),"choices",db.choicesTeacherCourseChoicesList(false,db.semester(),id)); }
     public Object active(long id,Map<String,Object> body) {
         require(id!=access.id(),"You cannot deactivate your own account.");

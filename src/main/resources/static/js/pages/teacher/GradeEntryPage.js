@@ -17,20 +17,13 @@ export class GradeEntryPage extends TeacherPage {
         content.innerHTML =
             panel('Assessment marks', body('<div class="form-grid two">' +
                 select('Section', 'grade-section', [['', 'Choose a section'], ...sectionOptions]) +
-                '<div><button type="button" class="btn light" id="grade-reload">Reload section</button></div></div>') +
-                '<div id="grade-marks"></div>') +
-            panel('Calculated grades', body('<p id="grade-status" class="muted" role="status"></p>' +
-                '<ul id="grade-missing" class="muted" hidden></ul>' +
-                '<button type="button" class="btn" id="grade-calculate">Calculate grades</button>') +
-                '<div id="grade-results"></div>');
+                '<div><button type="button" class="btn light" id="grade-reload">Reload section</button></div></div>' +
+                '<p id="grade-status" class="muted" role="status"></p>') + '<div id="grade-marks"></div>');
 
         const sectionInput = $('#grade-section', content);
         const reload = $('#grade-reload', content);
         const marks = $('#grade-marks', content);
         const status = $('#grade-status', content);
-        const missingList = $('#grade-missing', content);
-        const calculate = $('#grade-calculate', content);
-        const results = $('#grade-results', content);
         let section = '', assessment = '', book, dirty = false, busy = false;
 
         const update = () => {
@@ -38,19 +31,10 @@ export class GradeEntryPage extends TeacherPage {
             reload.disabled = busy || !section;
             const controls = $('#grade-mark-controls', marks);
             if (controls) controls.disabled = busy;
-            calculate.disabled = busy || dirty || !book || book.missing.length > 0;
             status.textContent = !section ? 'Choose a section to enter marks.' : busy ? 'Updating gradebook…' :
-                !book ? 'Load the gradebook for this section.' : dirty ? 'Save your changes before calculating.' :
-                book.missing.length ? 'Complete the remaining marks to calculate grades.' :
-                book.calculated ? 'Grades calculated.' : 'All marks are complete. Calculate grades to see the results.';
-            const missing = book?.missing ?? [];
-            missingList.hidden = dirty || busy || missing.length === 0;
-            missingList.innerHTML = missing.map(message => '<li>' + esc(message) + '</li>').join('');
-            results.innerHTML = book?.calculated && !dirty
-                ? table(book.results, [['Student ID', 'loginId'], ['Name', 'fullName'], ['Total marks', 'totalMarks'],
-                    ['Obtained marks', 'obtainedMarks'], ['Percentage', row => esc(Number(row.percentage).toFixed(4) + '%')],
-                    ['Grade', 'grade'], ['Grade point', row => esc(Number(row.gradePoint).toFixed(2))]])
-                : '';
+                !book ? 'Load the gradebook for this section.' :
+                !book.students.length ? 'This section has no confirmed students.' :
+                'Saved marks appear in grade reports. A course grade appears once all five marks are recorded.';
         };
 
         const run = async action => {
@@ -131,7 +115,7 @@ export class GradeEntryPage extends TeacherPage {
                 });
                 dirty = false;
                 renderMarks();
-                toast('Marks saved.');
+                toast('Marks saved to grade reports.');
             }));
         };
 
@@ -163,9 +147,6 @@ export class GradeEntryPage extends TeacherPage {
             }
             load(section);
         }, { signal });
-        calculate.addEventListener('click', () => run(async () => {
-            book = await post('/teacher/grades/calculate', { sectionId: Number(section), revision: book.revision });
-        }), { signal });
         update();
     }
 }

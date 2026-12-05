@@ -25,6 +25,8 @@ import org.springframework.stereotype.Repository;
         return database.exec("UPDATE sections SET seats_taken=seats_taken-? WHERE id=? AND seats_taken>=?", count, section, count);
     }
     public void deleteStudentRecords(long id) {
+        database.exec("DELETE FROM published_assessment_marks WHERE result_id IN (SELECT id FROM results WHERE student_id=?)", id);
+        database.exec("DELETE FROM results WHERE student_id=?", id);
         database.exec("DELETE FROM prerequisite_records WHERE student_id=?", id);
         database.exec("DELETE FROM assessment_marks WHERE student_id=?", id);
         database.exec("DELETE FROM advising_holds WHERE student_id=?", id);
@@ -40,6 +42,7 @@ import org.springframework.stereotype.Repository;
     }
     public void deleteAccount(long id) {
         // Retain shared records and audit history when their optional actor is removed.
+        database.exec("UPDATE results SET entered_by=NULL WHERE entered_by=?", id);
         database.exec("UPDATE teacher_course_choices SET decided_by=NULL WHERE decided_by=?", id);
         database.exec("UPDATE advising_windows SET created_by=NULL WHERE created_by=?", id);
         database.exec("UPDATE audit_logs SET actor_id=NULL WHERE actor_id=?", id);

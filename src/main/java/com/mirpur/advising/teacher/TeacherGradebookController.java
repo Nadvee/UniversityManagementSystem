@@ -1,7 +1,6 @@
 package com.mirpur.advising.teacher;
 
 import com.mirpur.advising.grade.GradebookService;
-import com.mirpur.advising.grade.GradebookService.Calculation;
 import com.mirpur.advising.grade.GradebookService.Gradebook;
 import com.mirpur.advising.grade.GradebookService.MarksSubmission;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,10 +27,5 @@ public class TeacherGradebookController {
     @PostMapping("/grades/save")
     public Gradebook save(@RequestBody MarksSubmission submission) {
         return gradebook.save(submission);
-    }
-
-    @PostMapping("/grades/calculate")
-    public Gradebook calculate(@RequestBody Calculation calculation) {
-        return gradebook.calculate(calculation);
     }
 }

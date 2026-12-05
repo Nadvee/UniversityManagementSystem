@@ -1,10 +1,12 @@
 import { AdminPage } from '../../core/AdminPage.js';
+import { GradeReportTable } from '../../components/GradeReportTable.js';
 export class AccountDirectoryPage extends AdminPage {
     constructor(page) { super(page); }
     async render() {
         const { page, content, ref } = this.context;
         const { $, esc, api, post, toast, table, panel, body, badge, actions, button, input, select, form, courseColumns, modal } = this.ui.bindings(this.api);
         const student = page === 'students';
+        const gradeTable = new GradeReportTable(this.ui);
         let current = 1, q = '', d;
         $('#subtitle').textContent = student ? 'Create student accounts and follow their academic progress.' : 'Manage faculty accounts, departments and assigned sections.';
         const load = this.watch(async () => {
@@ -46,7 +48,7 @@ export class AccountDirectoryPage extends AdminPage {
             if (action === 'account-delete') {
                 const row = d.items.find(r => r.id === Number(id));
                 const consequences = student
-                    ? 'Their account and enrollments will be removed, and reserved seats will be released.'
+                    ? 'Their account, enrollments and grades will be removed, and reserved seats will be released.'
                     : 'Their course choices will be removed and assigned sections will become unassigned.';
                 const dialog = modal(student ? 'Delete student' : 'Delete teacher', '<p>Delete <strong>' + esc(row.full_name) + ' (' + esc(row.login_id) + ')</strong>?</p><p>' + consequences + '</p><p>This cannot be undone.</p><form id="delete-account-form"><div class="actions layout-7"><button type="button" class="btn light" id="cancel-account-delete">Cancel</button><button type="submit" class="btn danger">Delete account</button></div></form>');
                 $('#cancel-account-delete', dialog).addEventListener('click', () => dialog.close());
@@ -62,10 +64,17 @@ export class AccountDirectoryPage extends AdminPage {
                 const markup = detail => {
                 const p = detail.profile;
                 const info = (student ? '' : '<div class="profile-line"><span>Department</span><strong>' + esc(p.department || 'Not assigned') + '</strong></div>') + '<div class="profile-line"><span>Name</span><strong>' + esc(p.full_name) + '</strong></div><div class="profile-line"><span>ID</span><strong>' + esc(p.login_id) + '</strong></div>';
-                return info + (student ? '<div class="profile-line"><span>Subject / CGPA</span><strong>' + esc(p.subject) + ' / ' + esc(p.cgpa ?? 'N/A') + "</strong></div><h3 class=\"layout-2\">Confirmed courses</h3>" + table(detail.state.confirmed, courseColumns) + "<h3 class=\"layout-2\">Courses on hold</h3>" + table(detail.state.holds, courseColumns) : "<h3 class=\"layout-2\">Assigned courses</h3>" + table(detail.sections, courseColumns) + "<h3 class=\"layout-2\">Course choices</h3>" + table(detail.choices, [['Code', 'code'], ['Course', 'name'], ['Status', r => badge(r.status)], ['Source', 'source']]));
+                const results = detail.gradeReport ? '<h3 class="layout-2">Results</h3>' + gradeTable.render(detail.gradeReport, true) : '';
+                return info + (student ? '<div class="profile-line"><span>Subject / CGPA</span><strong>' + esc(p.subject) + ' / ' + esc(p.cgpa ?? 'N/A') + "</strong></div><h3 class=\"layout-2\">Confirmed courses</h3>" + table(detail.state.confirmed, courseColumns) + "<h3 class=\"layout-2\">Courses on hold</h3>" + table(detail.state.holds, courseColumns) + results : "<h3 class=\"layout-2\">Assigned courses</h3>" + table(detail.sections, courseColumns) + "<h3 class=\"layout-2\">Course choices</h3>" + table(detail.choices, [['Code', 'code'], ['Course', 'name'], ['Status', r => badge(r.status)], ['Source', 'source']]));
                 };
                 const dialog = modal(student ? 'Student details' : 'Teacher details', markup(await api(path)));
                 this.watchDialog(dialog, () => api(path), detail => { $('.dialog-body', dialog).innerHTML = markup(detail); });
+            }
+            if (action === 'reopen-grade') {
+                const result = await post('/admin/grades/' + id + '/reopen');
+                $('#modal')?.close();
+                toast(result.message);
+                d = await load();
             }
         });
         return;

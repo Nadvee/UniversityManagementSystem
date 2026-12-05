@@ -1,7 +1,6 @@
 package com.mirpur.advising.grade;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -18,23 +17,12 @@ public final class AssessmentBook {
         this.scores = List.copyOf(scores);
     }
 
-    public List<String> missing(int students, List<Assessment> assessments) {
-        if (students == 0) return List.of("This section has no confirmed students.");
-        var missing = new ArrayList<String>();
-        for (var assessment : assessments) {
+    public boolean complete(long student, List<Assessment> assessments) {
+        return assessments.stream().allMatch(assessment -> {
             var total = totals.get(assessment.code());
-            if (total == null) {
-                missing.add(assessment.name() + ": total marks and student marks are missing.");
-                continue;
-            }
-            long entered = scores.stream()
-                    .filter(score -> score.assessment().equals(assessment.code()) && score.obtained().compareTo(total) <= 0)
-                    .count();
-            if (entered < students) {
-                missing.add(assessment.name() + ": marks missing for " + (students - entered) + " student(s).");
-            }
-        }
-        return missing;
+            return total != null && scores.stream().anyMatch(score -> score.student() == student
+                    && score.assessment().equals(assessment.code()) && score.obtained().compareTo(total) <= 0);
+        });
     }
 
     public BigDecimal totalMarks() {

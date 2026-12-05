@@ -10,7 +10,7 @@ import { AdvisingControlPage } from '../src/main/resources/static/js/pages/admin
 const pages = {
     TEACHER: ['dashboard', 'course-selection', 'my-courses', 'attendance', 'grade-entry'],
     ADMIN: ['dashboard', 'teachers', 'students', 'teacher-requests', 'offerings', 'advising-control', 'alumni-card'],
-    STUDENT: ['dashboard', 'advising', 'routine', 'drop']
+    STUDENT: ['dashboard', 'advising', 'routine', 'drop', 'grade-report']
 };
 const allowed = new Set(['index.html', 'login.html']);
 const app = { innerHTML: '' };
@@ -76,4 +76,4 @@ await action('window-delete', '1'); assert.equal(windows.length, 1);
 await forms.get('#delete-window-form')(); assert.equal(windows.length, 0); assert.equal(dialog.closed, true);
 assert.ok(calls.every(call => !/cache|seat/.test(call.path)));
 control.destroy();
-console.log('Workspace checks passed: exactly 16 role pages, correct menus and dashboard links, advising controls preserved, cache/seat tools removed.');
+console.log('Workspace checks passed: exactly 17 role pages, correct menus and dashboard links, advising controls preserved, cache/seat tools removed.');

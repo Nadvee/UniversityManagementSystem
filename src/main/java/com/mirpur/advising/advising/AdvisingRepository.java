@@ -29,8 +29,17 @@ import org.springframework.stereotype.Repository;
     public List < Map < String, Object >> warningsCoursePrerequisitesList(Object ... args) {
         return database.list("SELECT c.id,c.code,c.name FROM course_prerequisites p JOIN courses c ON c.id=p.prereq_course_id WHERE p.course_id=?", args);
     }
-    public List < Map < String, Object >> warningsPrerequisiteRecords(Object ... args) {
-        return database.list("SELECT r.passed FROM prerequisite_records r JOIN semesters t ON t.id=r.semester_id WHERE r.student_id=? AND r.course_id=? ORDER BY t.start_date DESC,r.recorded_at DESC,r.id DESC", args);
+    public List < Map < String, Object >> warningsPrerequisiteRecords(long student, long course) {
+        return database.list("""
+                SELECT record.passed FROM (
+                    SELECT semester_id,passed,recorded_at,id,0 AS grade_source
+                    FROM prerequisite_records WHERE student_id=? AND course_id=?
+                    UNION ALL
+                    SELECT semester_id,grade_point>=2,entered_at,id,1 AS grade_source
+                    FROM results WHERE student_id=? AND course_id=? AND status='PUBLISHED'
+                ) record JOIN semesters t ON t.id=record.semester_id
+                ORDER BY t.start_date DESC,record.recorded_at DESC,record.grade_source DESC,record.id DESC
+                """, student, course, student, course);
     }
     public long warningsSectionSchedulesCount(Object ... args) {
         return database.count("SELECT COUNT(*) FROM section_schedules a JOIN section_schedules b ON a.day=b.day AND a.start_time<b.end_time AND b.start_time<a.end_time WHERE a.section_id=? AND b.section_id<>? AND b.section_id IN(SELECT section_id FROM enrollments WHERE student_id=? AND semester_id=? AND status='CONFIRMED' UNION SELECT section_id FROM advising_holds WHERE student_id=? AND status='HELD' AND expires_at>CURRENT_TIMESTAMP)", args);

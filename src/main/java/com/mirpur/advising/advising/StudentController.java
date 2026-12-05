@@ -1,9 +1,12 @@
 package com.mirpur.advising.advising;
+import com.mirpur.advising.grade.GradeReportService;
 import java.util.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 @RestController @RequestMapping("/api") public class StudentController {
     private final StudentService service;
-    public StudentController(StudentService service) { this.service=service; }
+    private final GradeReportService grades;
+    public StudentController(StudentService service, GradeReportService grades) { this.service=service; this.grades=grades; }
     @GetMapping("/dashboard/me") public Object dashboard() { return service.dashboard(); }
     @GetMapping("/advising/state") public Object state() { return service.state(); }
     @GetMapping("/advising/courses") public Object courses() { return service.courses(); }
@@ -13,4 +16,6 @@ import org.springframework.web.bind.annotation.*;
     @GetMapping("/routine/me") public Object routine() { return service.routine(); }
     @GetMapping("/drop/eligible") public Object eligible() { return service.eligible(); }
     @PostMapping("/drop/confirm") public Object drop(@RequestBody StudentService.DropRequest body) { return service.drop(body); }
+    @PreAuthorize("hasRole('STUDENT')")
+    @GetMapping("/grades") public GradeReportService.Report grades(@RequestParam(required=false) Long semesterId) { return grades.studentReport(semesterId); }
 }

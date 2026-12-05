@@ -79,6 +79,13 @@ import org.springframework.stereotype.Repository;
                 """, section, teacher);
     }
 
+    public void requireAssignedSection(long section, long teacher) {
+        database.one("""
+                SELECT id FROM sections
+                WHERE id=? AND teacher_id=? AND semester_id IN (SELECT id FROM semesters WHERE is_current=TRUE)
+                """, section, teacher);
+    }
+
     public List<Map<String, Object>> attendanceRoster(long section, LocalDate date) {
         return database.list("""
                 SELECT e.id AS enrollment_id, u.login_id, u.full_name, a.status AS attendance_status

@@ -13,11 +13,8 @@ public class GradebookRepository extends BaseRepository {
         super(database);
     }
 
-    public Map<String, Object> revision(long section) {
-        return database.one("""
-                SELECT COALESCE(g.revision, 0) AS revision, g.calculated_revision
-                FROM sections s LEFT JOIN gradebooks g ON g.section_id=s.id WHERE s.id=?
-                """, section);
+    public long revision(long section) {
+        return database.count("SELECT COALESCE((SELECT revision FROM gradebooks WHERE section_id=?),0)", section);
     }
 
     public List<Map<String, Object>> totals(long section) {
@@ -54,11 +51,7 @@ public class GradebookRepository extends BaseRepository {
     public void advanceRevision(long section) {
         database.exec("""
                 INSERT INTO gradebooks(section_id,revision) VALUES(?,1)
-                ON DUPLICATE KEY UPDATE revision=revision+1,calculated_revision=NULL
+                ON DUPLICATE KEY UPDATE revision=revision+1
                 """, section);
-    }
-
-    public void markCalculated(long section) {
-        database.exec("UPDATE gradebooks SET calculated_revision=revision WHERE section_id=?", section);
     }
 }

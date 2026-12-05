@@ -26,4 +26,5 @@ import org.springframework.web.bind.annotation.*;
     @PostMapping("/windows") public Object window(@RequestBody Map<String,Object> body) { return service.window(body); }
     @PostMapping("/windows/{id}/{action}") public Object windowAction(@PathVariable long id,@PathVariable String action) { return service.windowAction(id,action); }
     @DeleteMapping("/windows/{id}") public Object deleteWindow(@PathVariable long id) { return service.deleteWindow(id); }
+    @PostMapping("/grades/{id}/reopen") public Object reopenGrade(@PathVariable long id) { return service.reopenGrade(id); }
 }

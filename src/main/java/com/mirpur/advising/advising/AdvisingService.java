@@ -39,7 +39,7 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
         var s = db.warningsSectionsRecord(section);
         var warnings = new ArrayList < String >();
         for (var p : db.warningsCoursePrerequisitesList(s.get("course_id"))) {
-            var latest = db.warningsPrerequisiteRecords(student, p.get("id"));
+            var latest = db.warningsPrerequisiteRecords(student, number(p, "id"));
             if (latest.isEmpty() || !Boolean.TRUE.equals(latest.get(0).get("passed"))) warnings.add("Prerequisite not met: " + p.get("code") + " " + p.get("name"));
         }
         if (db.warningsSectionSchedulesCount(section, section, student, db.semester(), student) > 0) warnings.add("This section conflicts with your current timetable.");
