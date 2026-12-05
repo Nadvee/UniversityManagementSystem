@@ -24,6 +24,9 @@
 .search-wide{max-width:340px}.search-narrow{max-width:300px}.schedule-slot{margin-bottom:15px}
 .login-form [hidden]{display:none!important}.setup-help{margin:10px 0 22px}.login-notice{color:var(--green);font-size:12px;margin-bottom:16px}.login-notice:empty{display:none}
 .offering-status{border:0;line-height:inherit;appearance:none}.offering-status:focus-visible{outline:2px solid #a2bcd2;outline-offset:2px}.offering-status:disabled{cursor:wait;opacity:.6}
+.attendance-options{display:flex;flex-wrap:wrap;gap:8px 18px}
+.attendance-options label{display:flex;align-items:center;gap:6px}
+.attendance-options input{accent-color:var(--navy);width:16px;height:16px;margin:0}
 .welcome-admin{background:#49315f}.welcome-student{background:#0d5c53}
 .welcome-teacher{background:#f1b135;color:var(--navy)}
 .welcome-teacher p{color:var(--navy)}

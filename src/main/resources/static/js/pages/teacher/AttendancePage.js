@@ -25,7 +25,7 @@ export class AttendancePage extends TeacherPage {
             '<form id="attendance-filters" class="form-grid">' +
             select('Section', 'section', options, options[0][0], 'attendance-section') +
             input('Class date', 'date', 'date', today, true, 'attendance-date') +
-            '<div><button class="btn" type="submit">Load roster</button></div></form>'
+            '<div><button class="btn" type="submit">Load</button></div></form>'
         )) + '<div id="attendance-roster"></div>';
         const dateField = $('#attendance-date', content);
         dateField.min = '1000-01-01';
@@ -54,24 +54,32 @@ export class AttendancePage extends TeacherPage {
             return;
         }
 
-        const columns = [['Student ID', 'login_id'], ['Name', 'full_name'], ['Attendance', student =>
-            '<div class="field"><select name="' + esc(student.enrollment_id) + '" required aria-label="' +
-            esc('Attendance for ' + student.full_name + ' (' + student.login_id + ')') + '">' +
-            '<option value="">Select status</option>' +
-            '<option value="PRESENT"' + (student.attendance_status === 'PRESENT' ? ' selected' : '') + '>Present</option>' +
-            '<option value="ABSENT"' + (student.attendance_status === 'ABSENT' ? ' selected' : '') + '>Absent</option>' +
-            '</select></div>'
-        ]];
+        const statuses = [['PRESENT', 'Present'], ['ABSENT', 'Absent']];
+        const columns = [['Student ID', 'login_id'], ['Name', 'full_name'], ['Attendance', student => {
+            const name = esc(student.enrollment_id);
+            const groupLabel = esc('Attendance for ' + student.full_name + ' (' + student.login_id + ')');
+            const options = statuses.map(([value, label]) =>
+                '<label><input type="radio" name="' + name + '" value="' + value + '" required' +
+                (student.attendance_status === value ? ' checked' : '') + '>' + label + '</label>'
+            ).join('');
+            return '<div class="attendance-options" role="radiogroup" aria-label="' + groupLabel + '">' + options + '</div>';
+        }]];
         roster.innerHTML = panel('Attendance roster',
             '<form id="attendance-marks">' + table(students, columns) +
-            body('<div class="actions"><button class="btn light" type="button" id="attendance-all-present">Mark all present</button>' +
+            body('<div class="actions">' +
+                '<button class="btn light" type="button" data-attendance-status="PRESENT">Mark all present</button>' +
+                '<button class="btn light" type="button" data-attendance-status="ABSENT">Mark all absent</button>' +
                 '<button class="btn" type="submit">Save attendance</button></div>') + '</form>', detail);
 
-        const allPresent = $('#attendance-all-present', roster);
-        const fields = $$('select', roster);
-        allPresent.addEventListener('click', () => fields.forEach(field => { field.value = 'PRESENT'; }));
+        const bulkButtons = $$('[data-attendance-status]', roster);
+        const radios = $$('input[type=radio]', roster);
+        for (const button of bulkButtons) {
+            button.addEventListener('click', () => {
+                for (const radio of radios) radio.checked = radio.value === button.dataset.attendanceStatus;
+            });
+        }
         form('#attendance-marks', async marks => {
-            const controls = [...fields, allPresent];
+            const controls = [...radios, ...bulkButtons];
             controls.forEach(control => { control.disabled = true; });
             try {
                 const result = await api(path, { method: 'PUT', body: { marks } });
