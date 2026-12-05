@@ -52,15 +52,17 @@
       "DeleteMapping\"/choices/{courseId}\"",
       "GetMapping\"/courses\"",
       "GetMapping\"/sections\"",
+      "GetMapping\"/sections/{id}/attendance\"",
       "GetMapping\"/sections/{id}/students\"",
       "PostMapping\"/choices\"",
       "PostMapping\"/choices/confirm\"",
       "PostMapping\"/choices/{courseId}\"",
       "PostMapping\"/choices/{courseId}/confirm\"",
+      "PutMapping\"/sections/{id}/attendance\"",
       "RequestMapping\"/api/teacher\""
     ]
   },
-  "schemaSha256": "99d351ad9629d03e65b1f703075bd613cf0eb0fe046c28dcb687ef4408207d77",
+  "schemaSha256": "8ec00acdf10cd9475737ba3f044a92a6081b2c23dc85288056ad027f2c3409d2",
   "pages": [
     "admin/advising-control.html",
     "admin/dashboard.html",
@@ -74,6 +76,7 @@
     "student/dashboard.html",
     "student/drop.html",
     "student/routine.html",
+    "teacher/attendance.html",
     "teacher/course-selection.html",
     "teacher/dashboard.html",
     "teacher/my-courses.html"
@@ -85,6 +88,7 @@
     "advising_rules",
     "advising_window_sections",
     "advising_windows",
+    "attendance_records",
     "audit_logs",
     "course_prerequisites",
     "courses",

@@ -1,6 +1,6 @@
 # Object-oriented project guide
 
-The original folder structure is retained. Only the backend needed by the 13 role pages and authentication remains.
+The original folder structure is retained. The backend supports 14 role pages and authentication.
 
 ## Layers
 
@@ -9,7 +9,7 @@ Browser page classes call `ApiClient`. Controllers delegate to services. Service
 | Part | Responsibility |
 |---|---|
 | `account/` | Accounts, password setup, authentication and dashboard assembly |
-| `teacher/` | Select/confirm/remove course choices and assigned sections |
+| `teacher/` | Course choices, assigned sections and class attendance |
 | `admin/` | Account directories, teacher requests, offerings and deletion |
 | `advising/` | Windows, holds, academic validation and student workflows |
 | `catalog/` | Course/section projections and cached advising/routine lists |
@@ -30,6 +30,6 @@ Browser page classes call `ApiClient`. Controllers delegate to services. Service
 
 ## Data compatibility
 
-The schema includes only 22 tables supporting the 13 role pages and authentication. Advising reads student CGPA and `prerequisite_records` for academic eligibility. Existing datasets are migrated with a local backup before obsolete tables are removed.
+The schema includes 23 tables supporting the 14 role pages and authentication. Attendance marks are stored by enrollment and class date. Advising reads student CGPA and `prerequisite_records` for academic eligibility. Existing datasets are migrated with a local backup before obsolete tables are removed.
 
 `docs/api-contract.json` and `scripts/check-architecture.mjs` verify the current routes, page paths, schema fingerprint and infrastructure boundaries. Behavioral tests cover the remaining account, selection, advising, routine, drop, cache and deletion flows.

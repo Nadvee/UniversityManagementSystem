@@ -1,7 +1,9 @@
 package com.mirpur.advising.teacher;
 
 import com.mirpur.advising.teacher.TeacherService.*;
+import java.time.LocalDate;
 import java.util.*;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -31,4 +33,16 @@ import org.springframework.web.bind.annotation.*;
         return service.students(id);
     }
 
+    @GetMapping("/sections/{id}/attendance")
+    public Object attendance(@PathVariable long id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return service.attendance(id, date);
+    }
+
+    @PutMapping("/sections/{id}/attendance")
+    public Object saveAttendance(@PathVariable long id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestBody AttendanceSubmission submission) {
+        return service.saveAttendance(id, date, submission);
+    }
 }

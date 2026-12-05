@@ -3,7 +3,10 @@ package com.mirpur.advising.teacher;
 import com.mirpur.advising.shared.security.Access;
 
 import com.mirpur.advising.shared.config.RuntimeSettings;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import static com.mirpur.advising.shared.db.JdbcDatabase.*;
@@ -12,10 +15,12 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     private final TeacherRepository db;
     private final int max;
     private final Access access;
-    public TeacherService(TeacherRepository db, RuntimeSettings settings, Access access) {
+    private final Clock clock;
+    public TeacherService(TeacherRepository db, RuntimeSettings settings, Access access, Clock clock) {
         this.access = access;
         this.max = settings.teacher().maxCourses();
         this.db = db;
+        this.clock = clock;
     }
     @Transactional public Object choose(long teacher, List < Long > ids, boolean confirm) {
         db.chooseTeachersRecord(teacher);
@@ -100,5 +105,39 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     public Object students(long id) {
         db.studentsSectionsRecord(id, access.id());
         return db.studentsEnrollmentsList(id);
+    }
+
+    public enum AttendanceStatus { PRESENT, ABSENT }
+    public record AttendanceSubmission(Map<Long, AttendanceStatus> marks) {}
+
+    @Transactional
+    public List<Map<String, Object>> attendance(long section, LocalDate date) {
+        validateAttendanceDate(date);
+        db.lockAttendanceSection(section, access.id());
+        return db.attendanceRoster(section, date);
+    }
+
+    @Transactional
+    public Map<String, String> saveAttendance(long section, LocalDate date, AttendanceSubmission submission) {
+        validateAttendanceDate(date);
+        long teacher = access.id();
+        db.lockAttendanceSection(section, teacher);
+
+        var marks = submission.marks();
+        require(marks != null && !marks.isEmpty() && marks.values().stream().allMatch(Objects::nonNull),
+                "Mark each student as present or absent.");
+        var roster = db.attendanceRoster(section, date).stream()
+                .map(row -> number(row, "enrollment_id"))
+                .collect(Collectors.toSet());
+        require(roster.equals(marks.keySet()), "The roster has changed. Reload it before saving attendance.");
+
+        marks.forEach((enrollment, status) -> db.saveAttendanceMark(enrollment, date, status.name()));
+        db.audit(teacher, "SAVE_ATTENDANCE", "section", section, "Attendance saved for " + date + ".");
+        return Map.of("message", "Attendance saved for " + date + ".");
+    }
+
+    private void validateAttendanceDate(LocalDate date) {
+        require(date.getYear() >= 1000 && !date.isAfter(LocalDate.now(clock)),
+                "Choose a valid class date on or before today.");
     }
 }

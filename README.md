@@ -2,18 +2,18 @@
 
 Java 17 / Spring Boot application. The existing feature folders and controller → service → repository structure are preserved.
 
-The application has these 13 role pages:
+The application has these 14 role pages:
 
 | Teacher | Admin | Student |
 |---|---|---|
 | Dashboard | Dashboard | Dashboard |
 | Course Selection | Teachers | Advising |
 | My Courses | Students | Class Routine |
-| | Teacher Requests | Semester Drop |
+| Attendance | Teacher Requests | Semester Drop |
 | | Course Offerings | |
 | | Advising Control | |
 
-Only these 13 role pages and authentication are included. Login and first-time password setup remain available.
+Login and first-time password setup are also available.
 
 ## Run locally
 
@@ -34,19 +34,20 @@ The website and phpMyAdmin connect to the same MySQL database, `mirpur_advising_
 
 phpMyAdmin opens table Browse views in descending primary-key order, placing larger/newer IDs first. The shared configuration is mounted from `scripts/phpmyadmin/config.user.inc.php`, so the setting remains after restarting the viewer. A selected column can also be sorted manually; the default direction is descending.
 
-All role pages read fresh data while visible, approximately once per second, and refresh when returning to the tab. Background updates preserve searches and unfinished forms. Database caching is disabled by default so external MySQL edits appear on these reads. Recent activity shows the latest eight logs with their database IDs; deleting older logs does not remove newer entries.
+Pages with live refresh read fresh data approximately once per second while visible and refresh when returning to the tab. Background updates preserve searches and unfinished forms. Database caching is disabled by default so external MySQL edits appear on these reads. Recent activity shows the latest eight logs with their database IDs; deleting older logs does not remove newer entries.
 
 ## Remaining features
 
 - Admin creates, searches, activates/deactivates and deletes teacher/student accounts.
 - Teacher Select saves a course and moves it to the upper selected list. Each course has its own Confirm/Remove actions. The four-course limit is checked on the server. Admin assignment protects assigned courses from being removed by the teacher.
+- Teachers use Attendance to mark confirmed students present or absent in their assigned sections for the current semester. Load the same section and date to review or correct saved marks.
 - Teacher Requests assign teachers to sections. Course Offerings supports section editing, clickable Enabled/Disabled status, **Enrolled Students**, and Delete.
 - Advising Control creates, opens, closes and deletes advising windows. Its manual cache/seat tool panel has been removed.
 - Student Advising reserves seats for ten minutes, checks prerequisites, timetable clashes and credit limits, then confirms enrollment and updates the class routine.
 - Semester Drop requires a reason, respects the deadline/minimum-credit rule, updates enrollment/routine and returns seats.
 - Automatic caching, seat locks, expiry scheduling, role authorization and dashboard activity logs are retained because the remaining pages use them.
 
-The schema contains 22 tables supporting these pages, authentication and dashboard activity. Student CGPA and prerequisite eligibility are retained for advising rules. `prerequisite_records` stores course eligibility without a separate grading workflow. Private database files and backups in `data/` are excluded from source control.
+The schema contains 23 tables supporting these pages, authentication and dashboard activity. Application startup creates `attendance_records` for new and existing databases. Student CGPA and prerequisite eligibility are retained for advising rules. `prerequisite_records` stores course eligibility without a separate grading workflow. Private database files and backups in `data/` are excluded from source control.
 
 For an existing database created with an older schema, stop the website and run `scripts/migrate-core-schema.ps1` once before starting the updated package. The migration saves a full backup in `data/backups/`, retains prerequisite eligibility, and removes obsolete tables and columns. Fresh databases use the cleaned schema automatically.
 

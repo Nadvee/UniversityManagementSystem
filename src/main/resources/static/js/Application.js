@@ -9,6 +9,7 @@ import { AdvisingPage } from './pages/student/AdvisingPage.js';
 import { DropPage } from './pages/student/DropPage.js';
 import { RoutinePage } from './pages/student/RoutinePage.js';
 import { StudentDashboardPage } from './pages/student/StudentDashboardPage.js';
+import { AttendancePage } from './pages/teacher/AttendancePage.js';
 import { CourseSelectionPage } from './pages/teacher/CourseSelectionPage.js';
 import { MyCoursesPage } from './pages/teacher/MyCoursesPage.js';
 import { TeacherDashboardPage } from './pages/teacher/TeacherDashboardPage.js';
@@ -27,7 +28,8 @@ export class Application {
         'student/drop': DropPage,
         'teacher/dashboard': TeacherDashboardPage,
         'teacher/course-selection': CourseSelectionPage,
-        'teacher/my-courses': MyCoursesPage
+        'teacher/my-courses': MyCoursesPage,
+        'teacher/attendance': AttendancePage
     };
     start() { const page = document.body.dataset.page || 'login'; const area = location.pathname.split('/')[1]; const key = area.endsWith('.html') ? page : area + '/' + page; const Page = this.#pages[key]; if (!Page)
         throw new Error('Unknown page.'); return new Page().init(); }

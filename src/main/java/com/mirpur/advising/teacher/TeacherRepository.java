@@ -4,6 +4,7 @@ import com.mirpur.advising.shared.db.BaseRepository;
 import com.mirpur.advising.catalog.CatalogSql;
 import com.mirpur.advising.shared.db.JdbcDatabase;
 
+import java.time.LocalDate;
 import java.util.*;
 import org.springframework.stereotype.Repository;
 
@@ -68,5 +69,30 @@ import org.springframework.stereotype.Repository;
     }
     public List < Map < String, Object >> studentsEnrollmentsList(Object ... args) {
         return database.list("SELECT u.id AS student_id,u.login_id,u.full_name FROM enrollments e JOIN users u ON u.id=e.student_id WHERE e.section_id=? AND e.status='CONFIRMED' ORDER BY u.login_id", args);
+    }
+
+    public void lockAttendanceSection(long section, long teacher) {
+        database.one("""
+                SELECT id FROM sections
+                WHERE id=? AND teacher_id=? AND semester_id IN (SELECT id FROM semesters WHERE is_current=TRUE)
+                FOR UPDATE
+                """, section, teacher);
+    }
+
+    public List<Map<String, Object>> attendanceRoster(long section, LocalDate date) {
+        return database.list("""
+                SELECT e.id AS enrollment_id, u.login_id, u.full_name, a.status AS attendance_status
+                FROM enrollments e JOIN users u ON u.id=e.student_id
+                LEFT JOIN attendance_records a ON a.enrollment_id=e.id AND a.class_date=?
+                WHERE e.section_id=? AND e.status='CONFIRMED'
+                ORDER BY u.login_id
+                """, date, section);
+    }
+
+    public void saveAttendanceMark(long enrollment, LocalDate date, String status) {
+        database.exec("""
+                INSERT INTO attendance_records(enrollment_id,class_date,status) VALUES(?,?,?)
+                ON DUPLICATE KEY UPDATE status=?
+                """, enrollment, date, status, status);
     }
 }
