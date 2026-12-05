@@ -2,6 +2,31 @@ CREATE TABLE IF NOT EXISTS departments (id BIGINT AUTO_INCREMENT PRIMARY KEY, co
 CREATE TABLE IF NOT EXISTS semesters (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80) NOT NULL UNIQUE, start_date DATE, end_date DATE, is_current BOOLEAN NOT NULL DEFAULT FALSE);
 CREATE TABLE IF NOT EXISTS users (id BIGINT AUTO_INCREMENT PRIMARY KEY, login_id VARCHAR(60) NOT NULL UNIQUE, password_hash VARCHAR(100) NOT NULL, role VARCHAR(16) NOT NULL, full_name VARCHAR(120) NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, CHECK (role IN ('ADMIN','TEACHER','STUDENT')));
 CREATE TABLE IF NOT EXISTS account_password_setup (user_id BIGINT PRIMARY KEY, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, completed_at TIMESTAMP NULL, FOREIGN KEY (user_id) REFERENCES users(id));
+CREATE TABLE IF NOT EXISTS permissions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(60) NOT NULL UNIQUE,
+    description VARCHAR(200)
+);
+CREATE TABLE IF NOT EXISTS role_permissions (
+    role VARCHAR(16) NOT NULL,
+    permission_id BIGINT NOT NULL,
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    PRIMARY KEY (role, permission_id),
+    FOREIGN KEY (permission_id) REFERENCES permissions(id)
+);
+CREATE TABLE IF NOT EXISTS user_permission_grants (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    permission_id BIGINT NOT NULL,
+    allowed BOOLEAN NOT NULL,
+    granted_by BIGINT NOT NULL,
+    granted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    revoked_at TIMESTAMP NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (permission_id) REFERENCES permissions(id),
+    FOREIGN KEY (granted_by) REFERENCES users(id),
+    INDEX ix_grants (user_id,permission_id,revoked_at)
+);
 CREATE TABLE IF NOT EXISTS students (user_id BIGINT PRIMARY KEY, student_id VARCHAR(60) NOT NULL UNIQUE, dept_id BIGINT NOT NULL, subject VARCHAR(60), cgpa DECIMAL(4,2), current_semester_id BIGINT, total_credits_completed DECIMAL(6,2) DEFAULT 0, status VARCHAR(20) DEFAULT 'NEW', FOREIGN KEY (user_id) REFERENCES users(id), FOREIGN KEY (dept_id) REFERENCES departments(id), FOREIGN KEY (current_semester_id) REFERENCES semesters(id));
 CREATE TABLE IF NOT EXISTS teachers (user_id BIGINT PRIMARY KEY, teacher_id VARCHAR(60) NOT NULL UNIQUE, dept_id BIGINT, designation VARCHAR(80), FOREIGN KEY (user_id) REFERENCES users(id), FOREIGN KEY (dept_id) REFERENCES departments(id));
 CREATE TABLE IF NOT EXISTS courses (id BIGINT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(24) NOT NULL UNIQUE, name VARCHAR(120) NOT NULL, credit DECIMAL(4,1) NOT NULL, dept_id BIGINT, CHECK (credit > 0), FOREIGN KEY (dept_id) REFERENCES departments(id));

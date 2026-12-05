@@ -7,6 +7,7 @@ import com.mirpur.advising.seat.SeatService;
 import com.mirpur.advising.shared.security.Access;
 import java.util.*;
 import static com.mirpur.advising.shared.db.JdbcDatabase.*;
+import static com.mirpur.advising.shared.security.FeaturePermission.ADVISING_ACCESS;
 @org.springframework.stereotype.Service public class StudentService {
     private final StudentRepository db;
     private final Access access;
@@ -24,18 +25,18 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     }
     public Object dashboard() { var user=db.dashboardUsersRecord(access.id()); return dashboards.get(str(user,"role")).assemble(user); }
     public Object state() {
-        access.requireRole("STUDENT");
+        access.requirePermission(ADVISING_ACCESS);
         long student=access.id();
         var state=advising.state(student);
         state.put("preAdvising",preAdvising.shortlist(student));
         return state;
     }
-    public Object courses() { var window=advising.open(); return window==null?List.of():seats.merge(cache.window(number(window,"id"))); }
-    public Object select(Map<String,Object> body) { access.requireRole("STUDENT"); return advising.select(access.id(),number(body,"sectionId")); }
-    public Object confirm(Map<String,Object> body) { access.requireRole("STUDENT"); return advising.confirm(access.id(),number(body,"holdId")); }
-    public void remove(long id) { access.requireRole("STUDENT"); advising.release(access.id(),id,"REMOVED"); }
+    public Object courses() { access.requirePermission(ADVISING_ACCESS); var window=advising.open(); return window==null?List.of():seats.merge(cache.window(number(window,"id"))); }
+    public Object select(Map<String,Object> body) { access.requirePermission(ADVISING_ACCESS); return advising.select(access.id(),number(body,"sectionId")); }
+    public Object confirm(Map<String,Object> body) { access.requirePermission(ADVISING_ACCESS); return advising.confirm(access.id(),number(body,"holdId")); }
+    public void remove(long id) { access.requirePermission(ADVISING_ACCESS); advising.release(access.id(),id,"REMOVED"); }
     public Object routine() { return cache.routine(access.id(),db.semester()); }
-    public Object eligible() { return Map.of("courses",catalog.enrolled(access.id()),"rules",db.eligibleAdvisingRulesRecord(db.semester()),"band",advising.band(access.id())); }
+    public Object eligible() { access.requirePermission(ADVISING_ACCESS); return Map.of("courses",catalog.enrolled(access.id()),"rules",db.eligibleAdvisingRulesRecord(db.semester()),"band",advising.band(access.id())); }
     public record DropRequest(List<Long> sectionIds,String reason) {}
-    public Object drop(DropRequest body) { access.requireRole("STUDENT"); return dropService.confirm(access.id(),body.sectionIds(),body.reason()); }
+    public Object drop(DropRequest body) { access.requirePermission(ADVISING_ACCESS); return dropService.confirm(access.id(),body.sectionIds(),body.reason()); }
 }

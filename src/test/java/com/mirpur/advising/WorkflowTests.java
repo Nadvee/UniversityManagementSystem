@@ -1,5 +1,6 @@
 package com.mirpur.advising;
 import com.fasterxml.jackson.databind.*;
+import com.mirpur.advising.seed.SeedRunner;
 import com.mirpur.advising.shared.db.JdbcDatabase;
 import java.time.*;
 import java.util.*;
@@ -16,6 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class) @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class WorkflowTests {
     @Autowired MockMvc mvc; @Autowired ObjectMapper json; @Autowired JdbcDatabase db;
+    @Autowired SeedRunner seed;
     String admin,teacher,student,other;long first,second,window;
     JsonNode call(String method,String path,String token,Object body,int expected) throws Exception {
         var request=switch(method){case "POST"->post(path);case "PUT"->put(path);case "DELETE"->delete(path);default->get(path);};
@@ -97,13 +99,59 @@ class WorkflowTests {
     }
     @Test @Order(5) void obsoleteBackendEndpointsAreRemoved() throws Exception {
         for(String route:List.of("/api/payment/invoice","/api/rules/current","/api/perf/db"))call("GET",route,student,null,404);
-        for(String route:List.of("/api/admin/payments","/api/admin/permissions","/api/admin/audit","/api/admin/loadtest/tokens"))call("GET",route,admin,null,404);
+        for(String route:List.of("/api/admin/payments","/api/admin/audit","/api/admin/loadtest/tokens"))call("GET",route,admin,null,404);
         for(String route:List.of("/api/admin/cache/clear","/api/admin/seat/reconcile","/api/admin/seed"))call("POST",route,admin,Map.of(),404);
         call("POST","/api/teacher/grades/publish",teacher,Map.of(),404);
         call("POST","/api/teacher/grades/calculate",teacher,Map.of(),404);
     }
     @Test @Order(6) void theWorkspacePagesAndLoginAreAvailable() throws Exception {
-        for(String page:List.of("teacher/dashboard","teacher/course-selection","teacher/my-courses","teacher/attendance","teacher/grade-entry","admin/dashboard","admin/teachers","admin/students","admin/teacher-requests","admin/offerings","admin/advising-control","admin/alumni-card","student/dashboard","student/pre-advising","student/advising","student/routine","student/drop","student/grade-report","login"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
+        for(String page:List.of("teacher/dashboard","teacher/course-selection","teacher/my-courses","teacher/attendance","teacher/grade-entry","admin/dashboard","admin/teachers","admin/students","admin/teacher-requests","admin/offerings","admin/advising-control","admin/alumni-card","admin/permissions","student/dashboard","student/pre-advising","student/advising","student/routine","student/drop","student/grade-report","login"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
         for(String page:List.of("mock-gateway","admin/payments","admin/cache-performance","student/payment"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(404);
+    }
+
+    @Test @Order(7) void permissionDefaultsAndIndividualOverridesAreEnforced() throws Exception {
+        String permissions="/api/admin/permissions";
+        String gradebook="/api/teacher/sections/"+first+"/gradebook";
+        call("GET",permissions,null,null,401);
+        call("GET",permissions,student,null,403);
+        call("POST",permissions,teacher,Map.of(),403);
+        assertThat(call("GET",permissions,admin,null,200).get("roles").size()).isEqualTo(3);
+        long grade=db.count("SELECT id FROM permissions WHERE code='GRADE_ENTRY'");
+        long advising=db.count("SELECT id FROM permissions WHERE code='ADVISING_ACCESS'");
+        long courseChoice=db.count("SELECT id FROM permissions WHERE code='COURSE_CHOICE'");
+
+        call("POST",permissions,admin,Map.of("permissionId",grade,"role","STUDENT","allowed",true),400);
+        call("POST",permissions,admin,Map.of("permissionId",grade,"loginId","S001","allowed",true),400);
+        call("POST",permissions,admin,Map.of("permissionId",grade,"loginId","admin","allowed",false),400);
+        call("POST",permissions,admin,Map.of("permissionId",grade,"role","TEACHER"),400);
+        call("POST",permissions,admin,Map.of("permissionId",grade,"role","TEACHER","allowed",false),200);
+        seed.run();
+        call("GET",gradebook,teacher,null,403);
+        call("POST","/api/teacher/grades/save",teacher,Map.of("sectionId",first),403);
+        call("GET","/api/teacher/courses",teacher,null,200);
+        call("POST",permissions,admin,Map.of("permissionId",grade,"loginId","T001","allowed",true),200);
+        call("GET",gradebook,teacher,null,200);
+        call("POST",permissions,admin,Map.of("permissionId",grade,"loginId","T001","allowed",false),200);
+        call("POST",permissions,admin,Map.of("permissionId",grade,"role","TEACHER","allowed",true),200);
+        call("GET",gradebook,teacher,null,403);
+        var history=call("GET",permissions,admin,null,200).get("history");
+        assertThat(history.size()).isEqualTo(2);
+        assertThat(history.get(0).get("allowed").asBoolean()).isFalse();
+        assertThat(history.get(1).get("revoked_at").isNull()).isFalse();
+
+        call("POST",permissions,admin,Map.of("permissionId",courseChoice,"role","TEACHER","allowed",false),200);
+        call("GET","/api/teacher/courses",teacher,null,403);
+        call("POST","/api/teacher/choices/confirm",teacher,null,403);
+        call("GET","/api/teacher/sections",teacher,null,200);
+
+        call("POST",permissions,admin,Map.of("permissionId",advising,"loginId","S001","allowed",false),200);
+        call("GET","/api/advising/state",student,null,403);
+        call("GET","/api/pre-advising/my-list",student,null,403);
+        call("GET","/api/drop/eligible",student,null,403);
+        call("GET","/api/routine/me",student,null,200);
+        call("GET","/api/advising/state",other,null,200);
+        long studentId=db.count("SELECT id FROM users WHERE login_id='S001'");
+        call("DELETE","/api/admin/students/"+studentId,admin,null,200);
+        assertThat(db.count("SELECT COUNT(*) FROM user_permission_grants WHERE user_id=?",studentId)).isZero();
     }
 }

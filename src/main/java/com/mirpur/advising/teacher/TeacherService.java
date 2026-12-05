@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import static com.mirpur.advising.shared.db.JdbcDatabase.*;
+import static com.mirpur.advising.shared.security.FeaturePermission.COURSE_CHOICE;
 
 @Service public class TeacherService {
     private final TeacherRepository db;
@@ -46,18 +47,19 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     public record Choices(List < Long > courseIds) {
     }
     public Object courses() {
+        access.requirePermission(COURSE_CHOICE);
         return db.coursesCoursesList(access.id(), db.semester(), db.semester());
     }
     public Object save(Choices b) {
-        access.requireRole("TEACHER");
+        access.requirePermission(COURSE_CHOICE);
         return choose(access.id(), b.courseIds(), false);
     }
     public Object confirm() {
-        access.requireRole("TEACHER");
+        access.requirePermission(COURSE_CHOICE);
         return choose(access.id(), List.of(), true);
     }
     @Transactional public Object selectCourse(long course) {
-        access.requireRole("TEACHER");
+        access.requirePermission(COURSE_CHOICE);
         long teacher = access.id(), semester = db.semester();
         db.chooseTeachersRecord(teacher);
         var existing = db.courseChoices(teacher, course, semester);
@@ -69,7 +71,7 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
         return Map.of("message", "Course selected.");
     }
     @Transactional public Object confirmCourse(long course) {
-        access.requireRole("TEACHER");
+        access.requirePermission(COURSE_CHOICE);
         long teacher = access.id(), semester = db.semester();
         db.chooseTeachersRecord(teacher);
         var choices = db.courseChoices(teacher, course, semester);
@@ -84,7 +86,7 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
         return Map.of("message", "Course confirmed and sent to the administrator.");
     }
     @Transactional public Object removeCourse(long course) {
-        access.requireRole("TEACHER");
+        access.requirePermission(COURSE_CHOICE);
         long teacher = access.id(), semester = db.semester();
         db.chooseTeachersRecord(teacher);
         db.requireCourse(course);

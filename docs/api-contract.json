@@ -37,6 +37,11 @@
       "PutMapping\"/offerings/{id}\"",
       "RequestMapping\"/api/admin\""
     ],
+    "PermissionController.java": [
+      "GetMapping\"\"",
+      "PostMapping\"\"",
+      "RequestMapping\"/api/admin/permissions\""
+    ],
     "PreAdvisingController.java": [
       "DeleteMapping\"/{id}\"",
       "GetMapping\"/my-list\"",
@@ -77,12 +82,13 @@
       "RequestMapping\"/api/teacher\""
     ]
   },
-  "schemaSha256": "d937c53e0613a8f68dbc02a6a7095e98dd8be5efb4aff90ac8e2d914731196a7",
+  "schemaSha256": "882e7c40a2daf9f8d1af6ad9eba81fd177d15f059e00f8c90ae63c785abda3f9",
   "pages": [
     "admin/advising-control.html",
     "admin/alumni-card.html",
     "admin/dashboard.html",
     "admin/offerings.html",
+    "admin/permissions.html",
     "admin/students.html",
     "admin/teacher-requests.html",
     "admin/teachers.html",
@@ -118,10 +124,12 @@
     "enrollments",
     "gradebooks",
     "notices",
+    "permissions",
     "pre_advising_list",
     "prerequisite_records",
     "published_assessment_marks",
     "results",
+    "role_permissions",
     "rooms",
     "section_assessments",
     "section_schedules",
@@ -130,6 +138,7 @@
     "students",
     "teacher_course_choices",
     "teachers",
+    "user_permission_grants",
     "users"
   ]
 }

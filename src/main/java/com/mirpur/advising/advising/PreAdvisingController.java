@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/pre-advising")
-@PreAuthorize("hasRole('STUDENT')")
+@PreAuthorize("hasRole('STUDENT') and @access.allowed(T(com.mirpur.advising.shared.security.FeaturePermission).ADVISING_ACCESS)")
 public class PreAdvisingController {
     public record Selection(long sectionId) {}
 

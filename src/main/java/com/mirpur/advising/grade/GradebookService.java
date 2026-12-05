@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import static com.mirpur.advising.shared.db.JdbcDatabase.number;
 import static com.mirpur.advising.shared.db.JdbcDatabase.require;
 import static com.mirpur.advising.shared.db.JdbcDatabase.str;
+import static com.mirpur.advising.shared.security.FeaturePermission.GRADE_ENTRY;
 
 @Service
 public class GradebookService {
@@ -43,12 +44,14 @@ public class GradebookService {
 
     @Transactional
     public Gradebook view(long section) {
+        access.requirePermission(GRADE_ENTRY);
         teachers.lockAssignedSection(section, access.id());
         return gradebook(section);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Gradebook save(MarksSubmission submission) {
+        access.requirePermission(GRADE_ENTRY);
         long section = submission.sectionId();
         long teacher = access.id();
         teachers.requireAssignedSection(section, teacher);

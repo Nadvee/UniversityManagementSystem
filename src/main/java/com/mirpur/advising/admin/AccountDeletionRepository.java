@@ -42,6 +42,7 @@ import org.springframework.stereotype.Repository;
         database.exec("DELETE FROM teachers WHERE user_id=?", id);
     }
     public void deleteAccount(long id) {
+        database.exec("DELETE FROM user_permission_grants WHERE user_id=? OR granted_by=?", id, id);
         // Retain shared records and audit history when their optional actor is removed.
         database.exec("UPDATE results SET entered_by=NULL WHERE entered_by=?", id);
         database.exec("UPDATE teacher_course_choices SET decided_by=NULL WHERE decided_by=?", id);
