@@ -27,6 +27,14 @@
 .attendance-options{display:flex;flex-wrap:wrap;gap:8px 18px}
 .attendance-options label{display:flex;align-items:center;gap:6px}
 .attendance-options input{accent-color:var(--navy);width:16px;height:16px;margin:0}
+.alumni-card-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;max-width:1040px}
+.alumni-card-fields{display:grid;gap:18px}
+.alumni-photo-help,.alumni-photo-status{margin:7px 0 0}
+.alumni-photo-status{color:#a54d49;font-size:12px}
+.alumni-photo-status:empty{display:none}
+.alumni-card-preview{padding:26px;background:var(--canvas);border-radius:0 0 9px 9px}
+.alumni-card-preview canvas{display:block;width:min(100%,300px);height:auto;margin:auto;box-shadow:0 5px 20px #112d4e26}
+@media(max-width:920px){.alumni-card-layout{grid-template-columns:minmax(0,1fr);gap:0}}
 .welcome-admin{background:#49315f}.welcome-student{background:#0d5c53}
 .welcome-teacher{background:#f1b135;color:var(--navy)}
 .welcome-teacher p{color:var(--navy)}

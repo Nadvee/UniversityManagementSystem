@@ -2,7 +2,7 @@
 
 Java 17 / Spring Boot application. The existing feature folders and controller → service → repository structure are preserved.
 
-The application has these 14 role pages:
+The application has these 15 role pages:
 
 | Teacher | Admin | Student |
 |---|---|---|
@@ -12,6 +12,7 @@ The application has these 14 role pages:
 | Attendance | Teacher Requests | Semester Drop |
 | | Course Offerings | |
 | | Advising Control | |
+| | Alumni Card | |
 
 Login and first-time password setup are also available.
 
@@ -39,6 +40,7 @@ Pages with live refresh read fresh data approximately once per second while visi
 ## Remaining features
 
 - Admin creates, searches, activates/deactivates and deletes teacher/student accounts.
+- Admin creates and downloads alumni ID cards as PNGs using a name, student ID, department and photo. The browser renders the preview and export locally.
 - Teacher Select saves a course and moves it to the upper selected list. Each course has its own Confirm/Remove actions. The four-course limit is checked on the server. Admin assignment protects assigned courses from being removed by the teacher.
 - Teachers use Attendance to mark confirmed students present or absent in their assigned sections for the current semester. Load the same section and date to review or correct saved marks.
 - Teacher Requests assign teachers to sections. Course Offerings supports section editing, clickable Enabled/Disabled status, **Enrolled Students**, and Delete.

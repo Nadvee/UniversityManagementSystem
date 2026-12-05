@@ -65,6 +65,7 @@
   "schemaSha256": "8ec00acdf10cd9475737ba3f044a92a6081b2c23dc85288056ad027f2c3409d2",
   "pages": [
     "admin/advising-control.html",
+    "admin/alumni-card.html",
     "admin/dashboard.html",
     "admin/offerings.html",
     "admin/students.html",
