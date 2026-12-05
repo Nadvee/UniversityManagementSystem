@@ -20,6 +20,31 @@ CREATE TABLE IF NOT EXISTS attendance_records (
     CHECK (status IN ('PRESENT', 'ABSENT')),
     FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE
 );
+CREATE TABLE IF NOT EXISTS gradebooks (
+    section_id BIGINT PRIMARY KEY,
+    revision BIGINT NOT NULL DEFAULT 0,
+    calculated_revision BIGINT NULL,
+    FOREIGN KEY (section_id) REFERENCES sections(id)
+);
+CREATE TABLE IF NOT EXISTS section_assessments (
+    section_id BIGINT NOT NULL,
+    assessment VARCHAR(16) NOT NULL,
+    total_marks DECIMAL(8,2) NOT NULL,
+    PRIMARY KEY (section_id, assessment),
+    CHECK (total_marks > 0),
+    CHECK (assessment IN ('QUIZ_1','QUIZ_2','MID_TERM','FINAL','ASSIGNMENT')),
+    FOREIGN KEY (section_id) REFERENCES sections(id)
+);
+CREATE TABLE IF NOT EXISTS assessment_marks (
+    section_id BIGINT NOT NULL,
+    assessment VARCHAR(16) NOT NULL,
+    student_id BIGINT NOT NULL,
+    obtained_marks DECIMAL(8,2) NOT NULL,
+    PRIMARY KEY (section_id, assessment, student_id),
+    CHECK (obtained_marks >= 0),
+    FOREIGN KEY (section_id, assessment) REFERENCES section_assessments(section_id, assessment),
+    FOREIGN KEY (student_id) REFERENCES students(user_id)
+);
 CREATE TABLE IF NOT EXISTS advising_windows (id BIGINT AUTO_INCREMENT PRIMARY KEY, semester_id BIGINT NOT NULL, name VARCHAR(100) NOT NULL, start_at TIMESTAMP NOT NULL, end_at TIMESTAMP NOT NULL, duration_minutes INT DEFAULT 120, status VARCHAR(16) NOT NULL, created_by BIGINT, CHECK (start_at < end_at), FOREIGN KEY (semester_id) REFERENCES semesters(id), FOREIGN KEY (created_by) REFERENCES users(id));
 CREATE TABLE IF NOT EXISTS advising_holds (id BIGINT AUTO_INCREMENT PRIMARY KEY, student_id BIGINT NOT NULL, section_id BIGINT NOT NULL, window_id BIGINT, source VARCHAR(16) NOT NULL, selected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, expires_at TIMESTAMP NOT NULL, status VARCHAR(16) NOT NULL, FOREIGN KEY (student_id) REFERENCES students(user_id), FOREIGN KEY (section_id) REFERENCES sections(id), INDEX ix_holds_expiry (status,expires_at), INDEX ix_holds_student (student_id,section_id,status), FOREIGN KEY (window_id) REFERENCES advising_windows(id));
 CREATE TABLE IF NOT EXISTS advising_rules (id BIGINT AUTO_INCREMENT PRIMARY KEY, semester_id BIGINT NOT NULL UNIQUE, min_credit DECIMAL(4,1), max_credit DECIMAL(4,1), drop_deadline DATE, advising_deadline DATE, drop_rules_text VARCHAR(2000), prerequisite_rules_text VARCHAR(2000), probation_cgpa_threshold DECIMAL(3,2), FOREIGN KEY (semester_id) REFERENCES semesters(id));

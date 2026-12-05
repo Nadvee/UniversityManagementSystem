@@ -60,9 +60,15 @@
       "PostMapping\"/choices/{courseId}/confirm\"",
       "PutMapping\"/sections/{id}/attendance\"",
       "RequestMapping\"/api/teacher\""
+    ],
+    "TeacherGradebookController.java": [
+      "GetMapping\"/sections/{section}/gradebook\"",
+      "PostMapping\"/grades/calculate\"",
+      "PostMapping\"/grades/save\"",
+      "RequestMapping\"/api/teacher\""
     ]
   },
-  "schemaSha256": "8ec00acdf10cd9475737ba3f044a92a6081b2c23dc85288056ad027f2c3409d2",
+  "schemaSha256": "7603aae24c8146b84448cfa18d93c400e20ab795d5b221fd15fcb537211ae33d",
   "pages": [
     "admin/advising-control.html",
     "admin/alumni-card.html",
@@ -80,6 +86,7 @@
     "teacher/attendance.html",
     "teacher/course-selection.html",
     "teacher/dashboard.html",
+    "teacher/grade-entry.html",
     "teacher/my-courses.html"
   ],
   "approvedExtension": "2026-11-06: first-time password setup for admin-provisioned student/teacher IDs; account_password_setup table and /api/auth/setup-password route added.",
@@ -89,6 +96,7 @@
     "advising_rules",
     "advising_window_sections",
     "advising_windows",
+    "assessment_marks",
     "attendance_records",
     "audit_logs",
     "course_prerequisites",
@@ -97,9 +105,11 @@
     "deleted_offerings",
     "departments",
     "enrollments",
+    "gradebooks",
     "notices",
     "prerequisite_records",
     "rooms",
+    "section_assessments",
     "section_schedules",
     "sections",
     "semesters",

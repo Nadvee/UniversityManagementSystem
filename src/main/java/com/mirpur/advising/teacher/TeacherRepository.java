@@ -71,7 +71,7 @@ import org.springframework.stereotype.Repository;
         return database.list("SELECT u.id AS student_id,u.login_id,u.full_name FROM enrollments e JOIN users u ON u.id=e.student_id WHERE e.section_id=? AND e.status='CONFIRMED' ORDER BY u.login_id", args);
     }
 
-    public void lockAttendanceSection(long section, long teacher) {
+    public void lockAssignedSection(long section, long teacher) {
         database.one("""
                 SELECT id FROM sections
                 WHERE id=? AND teacher_id=? AND semester_id IN (SELECT id FROM semesters WHERE is_current=TRUE)

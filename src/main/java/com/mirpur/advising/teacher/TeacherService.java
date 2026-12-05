@@ -113,7 +113,7 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     @Transactional
     public List<Map<String, Object>> attendance(long section, LocalDate date) {
         validateAttendanceDate(date);
-        db.lockAttendanceSection(section, access.id());
+        db.lockAssignedSection(section, access.id());
         return db.attendanceRoster(section, date);
     }
 
@@ -121,7 +121,7 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     public Map<String, String> saveAttendance(long section, LocalDate date, AttendanceSubmission submission) {
         validateAttendanceDate(date);
         long teacher = access.id();
-        db.lockAttendanceSection(section, teacher);
+        db.lockAssignedSection(section, teacher);
 
         var marks = submission.marks();
         require(marks != null && !marks.isEmpty() && marks.values().stream().allMatch(Objects::nonNull),

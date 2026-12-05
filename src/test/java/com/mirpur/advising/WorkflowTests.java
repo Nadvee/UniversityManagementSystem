@@ -68,10 +68,10 @@ class WorkflowTests {
         for(String route:List.of("/api/payment/invoice","/api/grades","/api/pre-advising/offered","/api/rules/current","/api/perf/db"))call("GET",route,student,null,404);
         for(String route:List.of("/api/admin/payments","/api/admin/permissions","/api/admin/audit","/api/admin/loadtest/tokens"))call("GET",route,admin,null,404);
         for(String route:List.of("/api/admin/cache/clear","/api/admin/seat/reconcile","/api/admin/seed"))call("POST",route,admin,Map.of(),404);
-        call("POST","/api/teacher/grades/save",teacher,Map.of(),404);call("GET","/api/teacher/sections/"+first+"/gradebook",teacher,null,404);
+        call("POST","/api/teacher/grades/publish",teacher,Map.of(),404);
     }
-    @Test @Order(5) void theThirteenRolePagesAndLoginAreKept() throws Exception {
-        for(String page:List.of("teacher/dashboard","teacher/course-selection","teacher/my-courses","admin/dashboard","admin/teachers","admin/students","admin/teacher-requests","admin/offerings","admin/advising-control","student/dashboard","student/advising","student/routine","student/drop","login"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
-        for(String page:List.of("mock-gateway","teacher/grade-entry","admin/payments","admin/cache-performance","student/payment","student/grade-report","student/pre-advising"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(404);
+    @Test @Order(5) void theWorkspacePagesAndLoginAreAvailable() throws Exception {
+        for(String page:List.of("teacher/dashboard","teacher/course-selection","teacher/my-courses","teacher/attendance","teacher/grade-entry","admin/dashboard","admin/teachers","admin/students","admin/teacher-requests","admin/offerings","admin/advising-control","admin/alumni-card","student/dashboard","student/advising","student/routine","student/drop","login"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
+        for(String page:List.of("mock-gateway","admin/payments","admin/cache-performance","student/payment","student/grade-report","student/pre-advising"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(404);
     }
 }
