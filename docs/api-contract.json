@@ -37,6 +37,14 @@
       "PutMapping\"/offerings/{id}\"",
       "RequestMapping\"/api/admin\""
     ],
+    "PreAdvisingController.java": [
+      "DeleteMapping\"/{id}\"",
+      "GetMapping\"/my-list\"",
+      "GetMapping\"/offered\"",
+      "GetMapping\"/suggest\"",
+      "PostMapping\"/add\"",
+      "RequestMapping\"/api/pre-advising\""
+    ],
     "StudentController.java": [
       "DeleteMapping\"/advising/hold/{id}\"",
       "GetMapping\"/advising/courses\"",
@@ -69,7 +77,7 @@
       "RequestMapping\"/api/teacher\""
     ]
   },
-  "schemaSha256": "e885bb7bd497fd08ded783d64de678974db5f12690ef169bac8472dc9a6a99d0",
+  "schemaSha256": "d937c53e0613a8f68dbc02a6a7095e98dd8be5efb4aff90ac8e2d914731196a7",
   "pages": [
     "admin/advising-control.html",
     "admin/alumni-card.html",
@@ -84,6 +92,7 @@
     "student/dashboard.html",
     "student/drop.html",
     "student/grade-report.html",
+    "student/pre-advising.html",
     "student/routine.html",
     "teacher/attendance.html",
     "teacher/course-selection.html",
@@ -109,6 +118,7 @@
     "enrollments",
     "gradebooks",
     "notices",
+    "pre_advising_list",
     "prerequisite_records",
     "published_assessment_marks",
     "results",

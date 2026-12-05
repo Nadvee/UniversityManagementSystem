@@ -9,6 +9,7 @@ import { TeachersPage } from './pages/admin/TeachersPage.js';
 import { AdvisingPage } from './pages/student/AdvisingPage.js';
 import { DropPage } from './pages/student/DropPage.js';
 import { GradeReportPage } from './pages/student/GradeReportPage.js';
+import { PreAdvisingPage } from './pages/student/PreAdvisingPage.js';
 import { RoutinePage } from './pages/student/RoutinePage.js';
 import { StudentDashboardPage } from './pages/student/StudentDashboardPage.js';
 import { AttendancePage } from './pages/teacher/AttendancePage.js';
@@ -28,6 +29,7 @@ export class Application {
         'admin/alumni-card': AlumniCardPage,
         'student/dashboard': StudentDashboardPage,
         'student/advising': AdvisingPage,
+        'student/pre-advising': PreAdvisingPage,
         'student/routine': RoutinePage,
         'student/drop': DropPage,
         'student/grade-report': GradeReportPage,

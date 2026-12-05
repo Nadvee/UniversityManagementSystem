@@ -29,6 +29,7 @@ import org.springframework.stereotype.Repository;
         database.exec("DELETE FROM results WHERE student_id=?", id);
         database.exec("DELETE FROM prerequisite_records WHERE student_id=?", id);
         database.exec("DELETE FROM assessment_marks WHERE student_id=?", id);
+        database.exec("DELETE FROM pre_advising_list WHERE student_id=?", id);
         database.exec("DELETE FROM advising_holds WHERE student_id=?", id);
         database.exec("DELETE FROM enrollments WHERE student_id=?", id);
         database.exec("DELETE FROM students WHERE user_id=?", id);

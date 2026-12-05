@@ -1,7 +1,7 @@
 import { Component } from '../core/Component.js';
 export class ApplicationShell extends Component {
     #menus = {
-        STUDENT: [['dashboard', 'Dashboard', '◫'], ['advising', 'Advising', '▤'], ['routine', 'Class Routine', '▦'], ['drop', 'Semester Drop', '⊖'], ['grade-report', 'Grade Report', '▤']],
+        STUDENT: [['dashboard', 'Dashboard', '◫'], ['pre-advising', 'Pre-Advising', '▤'], ['advising', 'Advising', '▤'], ['routine', 'Class Routine', '▦'], ['drop', 'Semester Drop', '⊖'], ['grade-report', 'Grade Report', '▤']],
         TEACHER: [['dashboard', 'Dashboard', '◫'], ['course-selection', 'Course Selection', '▤'], ['my-courses', 'My Courses', '▦'], ['attendance', 'Attendance', '✓'], ['grade-entry', 'Grade Entry', '▤']],
         ADMIN: [['dashboard', 'Dashboard', '◫'], ['teachers', 'Teachers', '♧'], ['students', 'Students', '♧'], ['teacher-requests', 'Teacher Requests', '☷'], ['offerings', 'Course Offerings', '▤'], ['advising-control', 'Advising Control', '◷'], ['alumni-card', 'Alumni Card', '▣']]
     };

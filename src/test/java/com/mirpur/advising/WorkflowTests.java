@@ -47,7 +47,38 @@ class WorkflowTests {
         call("POST","/api/admin/windows/"+window+"/open",admin,null,200);
         assertThat(call("GET","/api/advising/courses",student,null,200).size()).isEqualTo(2);
     }
-    @Test @Order(3) void confirmationAndDropOnlyChangeEnrollmentRoutineAndSeats() throws Exception {
+    @Test @Order(3) void preAdvisingSearchAndShortlistDoNotReserveSeats() throws Exception {
+        String path="/api/pre-advising";
+        call("GET",path+"/offered?courseCode=BBA101",null,null,401);
+        call("GET",path+"/my-list",teacher,null,403);
+        assertThat(call("GET",path+"/offered",student,null,200)).isEmpty();
+        var matching=call("GET",path+"/offered?dept=bba&courseCode=bba101&faculty=teacher",student,null,200);
+        assertThat(matching.size()).isEqualTo(1);
+        assertThat(matching.get(0).get("id").asLong()).isEqualTo(first);
+        assertThat(call("GET",path+"/suggest?type=courseCode&q=bba101",student,null,200).get(0).asText()).isEqualTo("BBA101");
+        call("GET",path+"/suggest?type=unknown&q=bba",student,null,400);
+
+        long overlapping=db.count("SELECT MIN(id) FROM sections WHERE semester_id=? AND is_offered=TRUE AND id NOT IN (?,?)",db.semester(),first,second);
+        db.exec("DELETE FROM section_schedules WHERE section_id=?",overlapping);
+        db.exec("INSERT INTO section_schedules(section_id,day,start_time,end_time) SELECT ?,day,start_time,end_time FROM section_schedules WHERE section_id=?",overlapping,first);
+        var selection=Map.of("sectionId",first);
+        call("POST",path+"/add",student,selection,200);
+        call("POST",path+"/add",student,selection,200);
+        assertThat(call("GET",path+"/my-list",student,null,200).size()).isEqualTo(1);
+        assertThat(call("GET",path+"/my-list",other,null,200)).isEmpty();
+        call("DELETE",path+"/"+first,other,null,200);
+        assertThat(call("GET","/api/advising/state",student,null,200).get("preAdvising").get(0).get("id").asLong()).isEqualTo(first);
+        assertThat(call("POST",path+"/add",student,Map.of("sectionId",overlapping),200).get("warnings").toString())
+                .contains("overlaps another course");
+        assertThat(db.count("SELECT COUNT(*) FROM advising_holds")).isZero();
+        assertThat(db.count("SELECT SUM(seats_taken) FROM sections")).isZero();
+        call("DELETE","/api/admin/offerings/"+overlapping,admin,null,200);
+        assertThat(db.count("SELECT COUNT(*) FROM pre_advising_list WHERE section_id=?",overlapping)).isZero();
+        call("POST",path+"/add",student,Map.of("sectionId",overlapping),400);
+        call("DELETE",path+"/"+first,student,null,200);
+        assertThat(call("GET",path+"/my-list",student,null,200)).isEmpty();
+    }
+    @Test @Order(4) void confirmationAndDropOnlyChangeEnrollmentRoutineAndSeats() throws Exception {
         long hold=call("POST","/api/advising/select",student,Map.of("sectionId",first),200).get("id").asLong();
         assertThat(call("POST","/api/advising/select",student,Map.of("sectionId",first),200).get("id").asLong()).isEqualTo(hold);
         assertThat(db.count("SELECT seats_taken FROM sections WHERE id=?",first)).isEqualTo(1);
@@ -64,15 +95,15 @@ class WorkflowTests {
         assertThat(db.one("SELECT status FROM advising_holds WHERE id=?",pending).get("status")).isEqualTo("EXPIRED");
         assertThat(call("GET","/api/routine/me",student,null,200).size()).isEqualTo(1);
     }
-    @Test @Order(4) void obsoleteBackendEndpointsAreRemoved() throws Exception {
-        for(String route:List.of("/api/payment/invoice","/api/pre-advising/offered","/api/rules/current","/api/perf/db"))call("GET",route,student,null,404);
+    @Test @Order(5) void obsoleteBackendEndpointsAreRemoved() throws Exception {
+        for(String route:List.of("/api/payment/invoice","/api/rules/current","/api/perf/db"))call("GET",route,student,null,404);
         for(String route:List.of("/api/admin/payments","/api/admin/permissions","/api/admin/audit","/api/admin/loadtest/tokens"))call("GET",route,admin,null,404);
         for(String route:List.of("/api/admin/cache/clear","/api/admin/seat/reconcile","/api/admin/seed"))call("POST",route,admin,Map.of(),404);
         call("POST","/api/teacher/grades/publish",teacher,Map.of(),404);
         call("POST","/api/teacher/grades/calculate",teacher,Map.of(),404);
     }
-    @Test @Order(5) void theWorkspacePagesAndLoginAreAvailable() throws Exception {
-        for(String page:List.of("teacher/dashboard","teacher/course-selection","teacher/my-courses","teacher/attendance","teacher/grade-entry","admin/dashboard","admin/teachers","admin/students","admin/teacher-requests","admin/offerings","admin/advising-control","admin/alumni-card","student/dashboard","student/advising","student/routine","student/drop","student/grade-report","login"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
-        for(String page:List.of("mock-gateway","admin/payments","admin/cache-performance","student/payment","student/pre-advising"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(404);
+    @Test @Order(6) void theWorkspacePagesAndLoginAreAvailable() throws Exception {
+        for(String page:List.of("teacher/dashboard","teacher/course-selection","teacher/my-courses","teacher/attendance","teacher/grade-entry","admin/dashboard","admin/teachers","admin/students","admin/teacher-requests","admin/offerings","admin/advising-control","admin/alumni-card","student/dashboard","student/pre-advising","student/advising","student/routine","student/drop","student/grade-report","login"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
+        for(String page:List.of("mock-gateway","admin/payments","admin/cache-performance","student/payment"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(404);
     }
 }

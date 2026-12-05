@@ -15,13 +15,21 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     private final SeatService seats;
     private final CatalogService catalog;
     private final DropService dropService;
+    private final PreAdvisingService preAdvising;
     private final Map<String,DashboardAssembler> dashboards;
-    public StudentService(StudentRepository db,Access access,AdvisingService advising,CachedCatalogService cache,SeatService seats,CatalogService catalog,List<DashboardAssembler> dashboards,DropService dropService) {
+    public StudentService(StudentRepository db,Access access,AdvisingService advising,CachedCatalogService cache,SeatService seats,CatalogService catalog,List<DashboardAssembler> dashboards,DropService dropService,PreAdvisingService preAdvising) {
         this.db=db; this.access=access; this.advising=advising; this.cache=cache; this.seats=seats; this.catalog=catalog; this.dropService=dropService;
+        this.preAdvising=preAdvising;
         this.dashboards=dashboards.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(DashboardAssembler::role,x->x));
     }
     public Object dashboard() { var user=db.dashboardUsersRecord(access.id()); return dashboards.get(str(user,"role")).assemble(user); }
-    public Object state() { access.requireRole("STUDENT"); return advising.state(access.id()); }
+    public Object state() {
+        access.requireRole("STUDENT");
+        long student=access.id();
+        var state=advising.state(student);
+        state.put("preAdvising",preAdvising.shortlist(student));
+        return state;
+    }
     public Object courses() { var window=advising.open(); return window==null?List.of():seats.merge(cache.window(number(window,"id"))); }
     public Object select(Map<String,Object> body) { access.requireRole("STUDENT"); return advising.select(access.id(),number(body,"sectionId")); }
     public Object confirm(Map<String,Object> body) { access.requireRole("STUDENT"); return advising.confirm(access.id(),number(body,"holdId")); }

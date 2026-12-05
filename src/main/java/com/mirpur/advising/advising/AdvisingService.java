@@ -92,7 +92,7 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
         db.releaseAdvisingHoldsUpdate(status, hold);
         seats.release(number(h, "section_id"));
     }
-    public Object state(long student) {
+    public Map<String, Object> state(long student) {
         var state = new LinkedHashMap < String, Object >();
         state.put("window", open());
         state.put("windows", windows());

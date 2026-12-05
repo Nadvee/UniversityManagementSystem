@@ -6,7 +6,6 @@ DROP TABLE IF EXISTS payment_items;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS invoice_items;
 DROP TABLE IF EXISTS invoices;
-DROP TABLE IF EXISTS pre_advising_list;
 DROP TABLE IF EXISTS user_permission_grants;
 DROP TABLE IF EXISTS role_permissions;
 DROP TABLE IF EXISTS permissions;

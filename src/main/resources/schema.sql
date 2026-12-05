@@ -79,6 +79,17 @@ CREATE TABLE IF NOT EXISTS advising_holds (id BIGINT AUTO_INCREMENT PRIMARY KEY,
 CREATE TABLE IF NOT EXISTS advising_rules (id BIGINT AUTO_INCREMENT PRIMARY KEY, semester_id BIGINT NOT NULL UNIQUE, min_credit DECIMAL(4,1), max_credit DECIMAL(4,1), drop_deadline DATE, advising_deadline DATE, drop_rules_text VARCHAR(2000), prerequisite_rules_text VARCHAR(2000), probation_cgpa_threshold DECIMAL(3,2), FOREIGN KEY (semester_id) REFERENCES semesters(id));
 CREATE TABLE IF NOT EXISTS credit_limit_bands (id BIGINT AUTO_INCREMENT PRIMARY KEY, rule_id BIGINT NOT NULL, min_cgpa DECIMAL(3,2), max_cgpa DECIMAL(3,2), status_label VARCHAR(60), min_credit DECIMAL(4,1), max_credit DECIMAL(4,1), FOREIGN KEY (rule_id) REFERENCES advising_rules(id));
 CREATE TABLE IF NOT EXISTS advising_window_sections (window_id BIGINT NOT NULL, section_id BIGINT NOT NULL, PRIMARY KEY(window_id,section_id), FOREIGN KEY (window_id) REFERENCES advising_windows(id), FOREIGN KEY (section_id) REFERENCES sections(id));
+CREATE TABLE IF NOT EXISTS pre_advising_list (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    student_id BIGINT NOT NULL,
+    section_id BIGINT NOT NULL,
+    semester_id BIGINT NOT NULL,
+    added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (student_id, section_id),
+    FOREIGN KEY (student_id) REFERENCES students(user_id),
+    FOREIGN KEY (section_id) REFERENCES sections(id),
+    FOREIGN KEY (semester_id) REFERENCES semesters(id)
+);
 CREATE TABLE IF NOT EXISTS notices (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(160) NOT NULL, body VARCHAR(3000) NOT NULL, category VARCHAR(20) NOT NULL, related_window_id BIGINT, published_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, expires_at TIMESTAMP NULL, FOREIGN KEY (related_window_id) REFERENCES advising_windows(id));
 CREATE TABLE IF NOT EXISTS audit_logs (id BIGINT AUTO_INCREMENT PRIMARY KEY, actor_id BIGINT, action VARCHAR(80) NOT NULL, entity VARCHAR(60), entity_id BIGINT, detail VARCHAR(2000), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (actor_id) REFERENCES users(id), INDEX ix_audit_time (created_at));
 CREATE TABLE IF NOT EXISTS prerequisite_records (id BIGINT AUTO_INCREMENT PRIMARY KEY, student_id BIGINT NOT NULL, course_id BIGINT NOT NULL, semester_id BIGINT NOT NULL, passed BOOLEAN NOT NULL, recorded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (student_id) REFERENCES students(user_id), FOREIGN KEY (course_id) REFERENCES courses(id), FOREIGN KEY (semester_id) REFERENCES semesters(id), INDEX ix_prerequisite_record (student_id,course_id,semester_id));

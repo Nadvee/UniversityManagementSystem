@@ -25,6 +25,7 @@ import org.springframework.stereotype.Repository;
     public void removeOffering(long actor, long section, String originalNo) {
         database.exec("INSERT INTO deleted_offerings(section_id,original_section_no,deleted_by) VALUES(?,?,?)", section, originalNo, actor);
         database.exec("DELETE FROM advising_window_sections WHERE section_id=?", section);
+        database.exec("DELETE FROM pre_advising_list WHERE section_id=?", section);
         database.exec("UPDATE teacher_course_choices SET status='REJECTED',assigned_section_id=NULL,decided_by=?,decided_at=CURRENT_TIMESTAMP WHERE assigned_section_id=?", actor, section);
         // Retain enrollment and hold history; free the original section number for reuse.
         database.exec("UPDATE sections SET is_offered=FALSE,teacher_id=NULL,seats_taken=0,section_no=? WHERE id=?", "~deleted~" + section, section);
