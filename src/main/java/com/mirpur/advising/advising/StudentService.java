@@ -36,6 +36,9 @@ import static com.mirpur.advising.shared.security.FeaturePermission.ADVISING_ACC
     public Object confirm(Map<String,Object> body) { access.requirePermission(ADVISING_ACCESS); return advising.confirm(access.id(),number(body,"holdId")); }
     public void remove(long id) { access.requirePermission(ADVISING_ACCESS); advising.release(access.id(),id,"REMOVED"); }
     public Object routine() { return cache.routine(access.id(),db.semester()); }
+    public Object rules() {
+        return Map.of("rules", db.eligibleAdvisingRulesRecord(db.semester()), "band", advising.band(access.id()), "bands", advising.creditBands());
+    }
     public Object eligible() { access.requirePermission(ADVISING_ACCESS); return Map.of("courses",catalog.enrolled(access.id()),"rules",db.eligibleAdvisingRulesRecord(db.semester()),"band",advising.band(access.id())); }
     public record DropRequest(List<Long> sectionIds,String reason) {}
     public Object drop(DropRequest body) { access.requirePermission(ADVISING_ACCESS); return dropService.confirm(access.id(),body.sectionIds(),body.reason()); }

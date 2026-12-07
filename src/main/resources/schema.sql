@@ -37,6 +37,36 @@ CREATE TABLE IF NOT EXISTS deleted_offerings (section_id BIGINT PRIMARY KEY, ori
 CREATE TABLE IF NOT EXISTS section_schedules (id BIGINT AUTO_INCREMENT PRIMARY KEY, section_id BIGINT NOT NULL, day VARCHAR(3) NOT NULL, start_time TIME NOT NULL, end_time TIME NOT NULL, CHECK (day IN ('SAT','SUN','MON','TUE','WED','THU')), CHECK (start_time < end_time), FOREIGN KEY (section_id) REFERENCES sections(id), INDEX ix_schedule (section_id,day,start_time,end_time));
 CREATE TABLE IF NOT EXISTS teacher_course_choices (id BIGINT AUTO_INCREMENT PRIMARY KEY, teacher_id BIGINT NOT NULL, course_id BIGINT NOT NULL, semester_id BIGINT NOT NULL, source VARCHAR(12) NOT NULL, status VARCHAR(16) NOT NULL, confirmed_at TIMESTAMP NULL, assigned_section_id BIGINT, decided_by BIGINT, decided_at TIMESTAMP NULL, UNIQUE(teacher_id,course_id,semester_id), FOREIGN KEY (teacher_id) REFERENCES teachers(user_id), FOREIGN KEY (course_id) REFERENCES courses(id), FOREIGN KEY (semester_id) REFERENCES semesters(id), FOREIGN KEY (assigned_section_id) REFERENCES sections(id), FOREIGN KEY (decided_by) REFERENCES users(id));
 CREATE TABLE IF NOT EXISTS enrollments (id BIGINT AUTO_INCREMENT PRIMARY KEY, student_id BIGINT NOT NULL, section_id BIGINT NOT NULL, semester_id BIGINT NOT NULL, status VARCHAR(16) NOT NULL, confirmed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, dropped_at TIMESTAMP NULL, drop_reason VARCHAR(1000), UNIQUE(student_id,section_id), FOREIGN KEY (student_id) REFERENCES students(user_id), FOREIGN KEY (section_id) REFERENCES sections(id), FOREIGN KEY (semester_id) REFERENCES semesters(id));
+CREATE TABLE IF NOT EXISTS invoices (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY, student_id BIGINT NOT NULL, semester_id BIGINT NOT NULL,
+    total_amount DECIMAL(12,2) DEFAULT 0, paid_amount DECIMAL(12,2) DEFAULT 0, status VARCHAR(20) DEFAULT 'UNPAID',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(student_id,semester_id), FOREIGN KEY (student_id) REFERENCES students(user_id),
+    FOREIGN KEY (semester_id) REFERENCES semesters(id)
+);
+CREATE TABLE IF NOT EXISTS invoice_items (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY, invoice_id BIGINT NOT NULL, enrollment_id BIGINT NOT NULL UNIQUE,
+    course_code VARCHAR(24) NOT NULL, course_name VARCHAR(120) NOT NULL, credit DECIMAL(4,1) NOT NULL,
+    amount DECIMAL(12,2) NOT NULL, status VARCHAR(24) DEFAULT 'UNPAID',
+    FOREIGN KEY (invoice_id) REFERENCES invoices(id), FOREIGN KEY (enrollment_id) REFERENCES enrollments(id)
+);
+CREATE TABLE IF NOT EXISTS payments (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY, invoice_id BIGINT NOT NULL, student_id BIGINT NOT NULL,
+    amount DECIMAL(12,2) NOT NULL, gateway VARCHAR(30) NOT NULL, tran_id VARCHAR(80) NOT NULL UNIQUE,
+    callback_token VARCHAR(100) NOT NULL, val_id VARCHAR(100), method VARCHAR(20), status VARCHAR(16) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, paid_at TIMESTAMP NULL, gateway_response TEXT,
+    FOREIGN KEY (invoice_id) REFERENCES invoices(id), FOREIGN KEY (student_id) REFERENCES students(user_id)
+);
+CREATE TABLE IF NOT EXISTS payment_items (
+    payment_id BIGINT NOT NULL, invoice_item_id BIGINT NOT NULL, PRIMARY KEY(payment_id,invoice_item_id),
+    FOREIGN KEY (payment_id) REFERENCES payments(id), FOREIGN KEY (invoice_item_id) REFERENCES invoice_items(id)
+);
+CREATE TABLE IF NOT EXISTS refund_records (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY, invoice_item_id BIGINT NOT NULL, amount DECIMAL(12,2) NOT NULL,
+    completed_by BIGINT NOT NULL, completed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, note VARCHAR(500) NOT NULL DEFAULT '',
+    FOREIGN KEY (invoice_item_id) REFERENCES invoice_items(id), FOREIGN KEY (completed_by) REFERENCES users(id),
+    INDEX ix_refund_item (invoice_item_id)
+);
 CREATE TABLE IF NOT EXISTS attendance_records (
     enrollment_id BIGINT NOT NULL,
     class_date DATE NOT NULL,

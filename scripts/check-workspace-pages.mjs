@@ -9,17 +9,19 @@ import { AdvisingControlPage } from '../src/main/resources/static/js/pages/admin
 
 const pages = {
     TEACHER: ['dashboard', 'course-selection', 'my-courses', 'attendance', 'grade-entry'],
-    ADMIN: ['dashboard', 'teachers', 'students', 'teacher-requests', 'offerings', 'routine', 'advising-control', 'permissions', 'audit', 'alumni-card'],
-    STUDENT: ['dashboard', 'pre-advising', 'advising', 'routine', 'drop', 'grade-report']
+    ADMIN: ['dashboard', 'teachers', 'students', 'teacher-requests', 'offerings', 'routine', 'advising-control', 'permissions', 'payments', 'audit', 'alumni-card'],
+    STUDENT: ['dashboard', 'rules', 'pre-advising', 'advising', 'routine', 'drop', 'grade-report', 'payment']
 };
-const allowed = new Set(['index.html', 'login.html']);
+const allowed = new Set(['index.html', 'login.html', 'mock-gateway.html', 'student/payment-receipt.html']);
 const app = { innerHTML: '' };
 globalThis.document = { querySelector: () => app, querySelectorAll: () => [] };
 const kit = new UiKit();
 for (const [role, names] of Object.entries(pages)) {
     const area = role.toLowerCase();
     names.forEach(name => allowed.add(area + '/' + name + '.html'));
-    assert.deepEqual(fs.readdirSync('src/main/resources/static/' + area).filter(name => name.endsWith('.html')).sort(), names.map(name => name + '.html').sort());
+    const areaPages = names.map(name => name + '.html');
+    if (role === 'STUDENT') areaPages.push('payment-receipt.html');
+    assert.deepEqual(fs.readdirSync('src/main/resources/static/' + area).filter(name => name.endsWith('.html')).sort(), areaPages.sort());
     new ApplicationShell(kit).render({ role, full_name: 'Test User' }, 'dashboard');
     const nav = app.innerHTML.match(/<nav class="nav-items">([\s\S]*?)<\/nav>/)[1];
     assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(match => match[1]), names.map(name => '/' + area + '/' + name + '.html'));
@@ -76,4 +78,4 @@ await action('window-delete', '1'); assert.equal(windows.length, 1);
 await forms.get('#delete-window-form')(); assert.equal(windows.length, 0); assert.equal(dialog.closed, true);
 assert.ok(calls.every(call => !/cache|seat/.test(call.path)));
 control.destroy();
-console.log('Workspace checks passed: exactly 21 role pages, correct menus and dashboard links, advising controls preserved, cache/seat tools removed.');
+console.log('Workspace checks passed: 25 role pages, mock checkout, correct menus and dashboard links, and advising controls.');

@@ -20,10 +20,11 @@ export class UiKit {
     get signal() { return this.#controller.signal; }
     get isBusy() { return this.#pending > 0; }
     async runBusy(callback) { this.#pending++; try { return await callback(); } finally { this.#pending--; } }
-    bindings(api) { const esc = this.escape.bind(this); return { $: this.one.bind(this), $$: this.all.bind(this), esc, fmtDate: this.date.bind(this), api: api?.request.bind(api), post: api?.post.bind(api), courseColumns: [['Course', r => '<span class="code">' + esc(r.code) + '</span><br><span class="muted">' + esc(r.name) + '</span>'], ['Credit', 'credit'], ['Faculty', r => esc(r.faculty || 'To be assigned')], ['Schedule', r => esc(r.schedule || 'Not scheduled')], ['Room', 'room']], ...Object.fromEntries(Object.entries(this.#components).map(([key, component]) => [key, component.render.bind(component)])) }; }
+    bindings(api) { const esc = this.escape.bind(this); return { $: this.one.bind(this), $$: this.all.bind(this), esc, fmtDate: this.date.bind(this), money: this.money.bind(this), api: api?.request.bind(api), post: api?.post.bind(api), courseColumns: [['Course', r => '<span class="code">' + esc(r.code) + '</span><br><span class="muted">' + esc(r.name) + '</span>'], ['Credit', 'credit'], ['Faculty', r => esc(r.faculty || 'To be assigned')], ['Schedule', r => esc(r.schedule || 'Not scheduled')], ['Room', 'room']], ...Object.fromEntries(Object.entries(this.#components).map(([key, component]) => [key, component.render.bind(component)])) }; }
     one(selector, root = document) { return root.querySelector(selector); }
     all(selector, root = document) { return [...root.querySelectorAll(selector)]; }
     escape(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     date(value) { return value ? new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—'; }
+    money(value) { return new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT' }).format(value ?? 0); }
     destroy() { this.#controller.abort(); Object.values(this.#components).forEach(c => c.destroy()); }
 }

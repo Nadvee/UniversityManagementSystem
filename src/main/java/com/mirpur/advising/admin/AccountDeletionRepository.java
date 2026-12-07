@@ -25,6 +25,11 @@ import org.springframework.stereotype.Repository;
         return database.exec("UPDATE sections SET seats_taken=seats_taken-? WHERE id=? AND seats_taken>=?", count, section, count);
     }
     public void deleteStudentRecords(long id) {
+        database.exec("DELETE FROM payment_items WHERE payment_id IN (SELECT id FROM payments WHERE student_id=?)", id);
+        database.exec("DELETE FROM refund_records WHERE invoice_item_id IN (SELECT i.id FROM invoice_items i JOIN invoices v ON v.id=i.invoice_id WHERE v.student_id=?)", id);
+        database.exec("DELETE FROM payments WHERE student_id=?", id);
+        database.exec("DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE student_id=?)", id);
+        database.exec("DELETE FROM invoices WHERE student_id=?", id);
         database.exec("DELETE FROM published_assessment_marks WHERE result_id IN (SELECT id FROM results WHERE student_id=?)", id);
         database.exec("DELETE FROM results WHERE student_id=?", id);
         database.exec("DELETE FROM prerequisite_records WHERE student_id=?", id);

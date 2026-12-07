@@ -2,7 +2,7 @@
 
 Java 17 / Spring Boot application. The existing feature folders and controller → service → repository structure are preserved.
 
-The application has these 21 role pages:
+The application has these 25 role pages:
 
 | Teacher | Admin | Student |
 |---|---|---|
@@ -16,6 +16,9 @@ The application has these 21 role pages:
 | | Permissions | |
 | | Class Routine | |
 | | Audit Log | |
+| | Payments | Advising Rules |
+| | | Payment |
+| | | Payment Receipt |
 
 Login and first-time password setup are also available.
 
@@ -55,9 +58,11 @@ Pages with live refresh read fresh data approximately once per second while visi
 - Student Advising reserves seats for ten minutes, checks prerequisites, timetable clashes and credit limits, then confirms enrollment and updates the class routine.
 - Students use Pre-Advising to plan sections by department, faculty, course name or code. Their shortlist shows credit totals and warnings and is available during Advising.
 - Semester Drop requires a reason, respects the deadline/minimum-credit rule, updates enrollment/routine and returns seats.
+- Student Advising Rules shows credit bands, prerequisites and deadlines. Confirmed courses generate tuition at 5,000 BDT per credit. Students can simulate success, failure or cancellation in the mock gateway and view printable transaction receipts.
+- Admin Payments shows transactions and refund records. Dropping a paid course queues a refund record. Completing that record is an administrative action within the portal.
 - Automatic caching, seat locks, expiry scheduling, role authorization and dashboard activity logs are retained because the remaining pages use them.
 
-The schema contains 32 tables supporting these pages, authentication and dashboard activity. Application startup creates missing tables in new and existing databases. Advising uses student CGPA, published grades and recorded prerequisite eligibility. Private database files and backups in `data/` are excluded from source control.
+The schema contains 37 tables supporting these pages, authentication and dashboard activity. Application startup creates missing tables and adds tuition charges for existing confirmed enrollments with no invoice line. Advising uses student CGPA, published grades and recorded prerequisite eligibility. Private database files and backups in `data/` are excluded from source control.
 
 For an existing database created with an older schema, stop the website and run `scripts/migrate-core-schema.ps1` once before starting the updated package. The migration saves a full backup in `data/backups/`, retains prerequisite eligibility, and removes obsolete tables and columns. Fresh databases use the cleaned schema automatically.
 

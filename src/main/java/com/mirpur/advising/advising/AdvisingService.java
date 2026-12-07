@@ -1,6 +1,7 @@
 package com.mirpur.advising.advising;
 
 import com.mirpur.advising.catalog.CatalogService;
+import com.mirpur.advising.payment.PaymentService;
 import com.mirpur.advising.shared.config.RuntimeSettings;
 import com.mirpur.advising.seat.SeatService;
 import java.time.*;
@@ -15,13 +16,15 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     private final AdvisingRepository db;
     private final SeatService seats;
     private final CatalogService catalog;
+    private final PaymentService payments;
     private final int holdSeconds;
-    public AdvisingService(AdvisingRepository db, SeatService seats, CatalogService catalog, RuntimeSettings settings, java.time.Clock clock) {
+    public AdvisingService(AdvisingRepository db, SeatService seats, CatalogService catalog, RuntimeSettings settings, java.time.Clock clock, PaymentService payments) {
         this.clock = clock;
         this.holdSeconds = settings.app().holdSeconds();
         this.db = db;
         this.seats = seats;
         this.catalog = catalog;
+        this.payments = payments;
     }
     public Map < String, Object > band(long student) {
         var s = db.bandStudentsRecord(student);
@@ -30,6 +33,9 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     }
     public List < Map < String, Object >> windows() {
         return db.windowsAdvisingWindowsList(db.semester());
+    }
+    public List<Map<String, Object>> creditBands() {
+        return db.bandCreditLimitBandsList(db.semester());
     }
     public Map < String, Object > open() {
         var list = db.openAdvisingWindowsList(db.semester());
@@ -81,6 +87,7 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
             enrollment = number(old.get(0), "id");
             db.confirmEnrollmentsUpdate(enrollment);
         }
+        payments.confirmed(student, semester, enrollment);
         db.confirmAdvisingHoldsUpdate(hold);
         db.audit(student, "ADVISING_CONFIRM", "enrollment", enrollment, "Course confirmed and routine updated.");
         return Map.of("message", "Course confirmed. Your routine has been updated.");

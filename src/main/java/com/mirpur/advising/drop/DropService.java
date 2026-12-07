@@ -4,6 +4,7 @@ import com.mirpur.advising.advising.AdvisingService;
 import com.mirpur.advising.catalog.CatalogService;
 import com.mirpur.advising.advising.Enrollment;
 import com.mirpur.advising.advising.AdvisingRepository;
+import com.mirpur.advising.payment.PaymentService;
 import com.mirpur.advising.seat.SeatService;
 import java.time.*;
 import java.util.*;
@@ -18,12 +19,14 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     private final CatalogService catalog;
     private final SeatService seats;
     private final Clock clock;
-    public DropService(AdvisingRepository db, AdvisingService advising, CatalogService catalog, SeatService seats, Clock clock) {
+    private final PaymentService payments;
+    public DropService(AdvisingRepository db, AdvisingService advising, CatalogService catalog, SeatService seats, Clock clock, PaymentService payments) {
         this.db = db;
         this.advising = advising;
         this.catalog = catalog;
         this.seats = seats;
         this.clock = clock;
+        this.payments = payments;
     }
     @Transactional
     @Caching(evict = {
@@ -44,6 +47,7 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
             var e = db.dropEnrollmentsRecord(student, id);
             var enrollment = new Enrollment("CONFIRMED");
             enrollment.drop(reason);
+            payments.dropped(number(e, "id"));
             db.dropEnrollmentsUpdate(reason, e.get("id"));
             seats.release(id);
             db.audit(student, "SEMESTER_DROP", "enrollment", number(e, "id"), reason);

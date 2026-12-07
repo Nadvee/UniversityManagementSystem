@@ -90,8 +90,39 @@ class WorkflowTests {
         long secondHold=call("POST","/api/advising/select",student,Map.of("sectionId",second),200).get("id").asLong();
         call("POST","/api/advising/confirm",student,Map.of("holdId",secondHold),200);
         assertThat(call("GET","/api/routine/me",student,null,200).size()).isEqualTo(2);
+        var bill=call("GET","/api/payment/invoice",student,null,200);
+        assertThat(bill.get("items").size()).isEqualTo(2);
+        assertThat(bill.get("invoices").get(0).get("total_amount").asDouble()).isEqualTo(30000);
+        long item=db.count("SELECT i.id FROM invoice_items i JOIN enrollments e ON e.id=i.enrollment_id WHERE e.section_id=?",first);
+        var selected=Map.of("itemIds",List.of(item,item));
+        var checkout=call("POST","/api/payment/initiate",student,selected,200);
+        long pendingPayment=checkout.get("paymentId").asLong();
+        assertThat(checkout.get("redirectUrl").asText()).isEqualTo("/mock-gateway.html?payment="+pendingPayment);
+        call("GET","/api/payment/session/"+pendingPayment,other,null,404);
+        call("GET","/api/payment/receipt/"+pendingPayment,other,null,404);
+        call("GET","/api/payment/invoice",teacher,null,403);
+        call("POST","/api/payment/initiate",student,selected,400);
+        call("POST","/api/drop/confirm",student,Map.of("sectionIds",List.of(first),"reason","Pending payment"),400);
+        call("POST","/api/payment/mock/success",other,Map.of("paymentId",pendingPayment,"method","Card"),404);
+        assertThat(call("POST","/api/payment/mock/fail",student,Map.of("paymentId",pendingPayment,"method","Card"),200).get("status").asText()).isEqualTo("FAILED");
+        long cancellation=call("POST","/api/payment/initiate",student,selected,200).get("paymentId").asLong();
+        assertThat(call("POST","/api/payment/mock/cancel",student,Map.of("paymentId",cancellation,"method","bKash"),200).get("status").asText()).isEqualTo("CANCELLED");
+        long successful=call("POST","/api/payment/initiate",student,selected,200).get("paymentId").asLong();
+        var outcome=Map.of("paymentId",successful,"method","Nagad");
+        call("POST","/api/payment/mock/success",student,outcome,200);
+        assertThat(call("POST","/api/payment/mock/fail",student,outcome,200).get("status").asText()).isEqualTo("SUCCESS");
+        var receipt=call("GET","/api/payment/receipt/"+successful,student,null,200);
+        assertThat(receipt.get("payment").get("amount").asDouble()).isEqualTo(15000);
+        assertThat(receipt.get("items").size()).isEqualTo(1);
+        assertThat(call("GET","/api/rules/current",student,null,200).get("bands").isEmpty()).isFalse();
         call("POST","/api/drop/confirm",student,Map.of("sectionIds",List.of(first),"reason","Schedule change"),200);
         assertThat(db.count("SELECT seats_taken FROM sections WHERE id=?",first)).isZero();
+        assertThat(call("GET","/api/admin/payments?q=S001",admin,null,200).get("refunds").get(0).get("id").asLong()).isEqualTo(item);
+        call("POST","/api/admin/refunds/"+item+"/complete",student,Map.of("cashPaid",true),403);
+        call("POST","/api/admin/refunds/"+item+"/complete",admin,Map.of("cashPaid",false),400);
+        call("POST","/api/admin/refunds/"+item+"/complete",admin,Map.of("cashPaid",true,"note","Mock refund"),200);
+        call("POST","/api/admin/refunds/"+item+"/complete",admin,Map.of("cashPaid",true),200);
+        assertThat(db.count("SELECT COUNT(*) FROM refund_records WHERE invoice_item_id=?",item)).isEqualTo(1);
         call("POST","/api/drop/confirm",student,Map.of("sectionIds",List.of(second),"reason","Too few credits"),400);
         long pending=call("POST","/api/advising/select",other,Map.of("sectionId",first),200).get("id").asLong();
         call("DELETE","/api/admin/windows/"+window,admin,null,200);
@@ -99,15 +130,16 @@ class WorkflowTests {
         assertThat(call("GET","/api/routine/me",student,null,200).size()).isEqualTo(1);
     }
     @Test @Order(5) void obsoleteBackendEndpointsAreRemoved() throws Exception {
-        for(String route:List.of("/api/payment/invoice","/api/rules/current","/api/perf/db"))call("GET",route,student,null,404);
-        for(String route:List.of("/api/admin/payments","/api/admin/loadtest/tokens"))call("GET",route,admin,null,404);
+        call("GET","/api/perf/db",student,null,404);
+        call("GET","/api/admin/loadtest/tokens",admin,null,404);
         for(String route:List.of("/api/admin/cache/clear","/api/admin/seat/reconcile","/api/admin/seed"))call("POST",route,admin,Map.of(),404);
         call("POST","/api/teacher/grades/publish",teacher,Map.of(),404);
         call("POST","/api/teacher/grades/calculate",teacher,Map.of(),404);
     }
     @Test @Order(6) void theWorkspacePagesAndLoginAreAvailable() throws Exception {
         for(String page:List.of("teacher/dashboard","teacher/course-selection","teacher/my-courses","teacher/attendance","teacher/grade-entry","admin/dashboard","admin/teachers","admin/students","admin/teacher-requests","admin/offerings","admin/advising-control","admin/alumni-card","admin/permissions","admin/routine","admin/audit","student/dashboard","student/pre-advising","student/advising","student/routine","student/drop","student/grade-report","login"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
-        for(String page:List.of("mock-gateway","admin/payments","admin/cache-performance","student/payment"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(404);
+        for(String page:List.of("mock-gateway","admin/payments","student/rules","student/payment","student/payment-receipt"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
+        assertThat(mvc.perform(get("/admin/cache-performance.html")).andReturn().getResponse().getStatus()).isEqualTo(404);
     }
 
     @Test @Order(7) void permissionDefaultsAndIndividualOverridesAreEnforced() throws Exception {
@@ -116,7 +148,7 @@ class WorkflowTests {
         call("GET",permissions,null,null,401);
         call("GET",permissions,student,null,403);
         call("POST",permissions,teacher,Map.of(),403);
-        assertThat(call("GET",permissions,admin,null,200).get("roles").size()).isEqualTo(3);
+        assertThat(call("GET",permissions,admin,null,200).get("roles").size()).isEqualTo(4);
         long grade=db.count("SELECT id FROM permissions WHERE code='GRADE_ENTRY'");
         long advising=db.count("SELECT id FROM permissions WHERE code='ADVISING_ACCESS'");
         long courseChoice=db.count("SELECT id FROM permissions WHERE code='COURSE_CHOICE'");

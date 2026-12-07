@@ -5,6 +5,7 @@ import java.util.Optional;
 
 public enum FeaturePermission {
     ADVISING_ACCESS("STUDENT", "Pre-Advising, Advising and Semester Drop"),
+    PAYMENT_ACCESS("STUDENT", "Tuition and mock payment"),
     COURSE_CHOICE("TEACHER", "Teacher course selection"),
     GRADE_ENTRY("TEACHER", "Teacher grade entry");
 
