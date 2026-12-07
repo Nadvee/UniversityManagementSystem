@@ -40,6 +40,7 @@ class WorkflowTests {
         second=db.count("SELECT s.id FROM sections s JOIN courses c ON c.id=s.course_id WHERE c.code='BBA102' AND s.section_no='1'");
         long course1=db.count("SELECT course_id FROM sections WHERE id=?",first),course2=db.count("SELECT course_id FROM sections WHERE id=?",second);
         call("PUT","/api/admin/offerings/"+second,admin,Map.of("courseId",course2,"sectionNo","1","roomId",2,"capacity",40,"offered",true,"schedules",List.of(Map.of("day","THU","start","20:00","end","21:30"))),200);
+        assertThat(call("GET","/api/admin/offerings/"+second+"/schedules",admin,null,200).get(0).get("day").asText()).isEqualTo("THU");
         for(long course:List.of(course1,course2)){
             call("POST","/api/teacher/choices/"+course,teacher,null,200);call("POST","/api/teacher/choices/"+course+"/confirm",teacher,null,200);
             long choice=db.count("SELECT id FROM teacher_course_choices WHERE teacher_id=(SELECT id FROM users WHERE login_id='T001') AND course_id=?",course);
@@ -99,13 +100,13 @@ class WorkflowTests {
     }
     @Test @Order(5) void obsoleteBackendEndpointsAreRemoved() throws Exception {
         for(String route:List.of("/api/payment/invoice","/api/rules/current","/api/perf/db"))call("GET",route,student,null,404);
-        for(String route:List.of("/api/admin/payments","/api/admin/audit","/api/admin/loadtest/tokens"))call("GET",route,admin,null,404);
+        for(String route:List.of("/api/admin/payments","/api/admin/loadtest/tokens"))call("GET",route,admin,null,404);
         for(String route:List.of("/api/admin/cache/clear","/api/admin/seat/reconcile","/api/admin/seed"))call("POST",route,admin,Map.of(),404);
         call("POST","/api/teacher/grades/publish",teacher,Map.of(),404);
         call("POST","/api/teacher/grades/calculate",teacher,Map.of(),404);
     }
     @Test @Order(6) void theWorkspacePagesAndLoginAreAvailable() throws Exception {
-        for(String page:List.of("teacher/dashboard","teacher/course-selection","teacher/my-courses","teacher/attendance","teacher/grade-entry","admin/dashboard","admin/teachers","admin/students","admin/teacher-requests","admin/offerings","admin/advising-control","admin/alumni-card","admin/permissions","student/dashboard","student/pre-advising","student/advising","student/routine","student/drop","student/grade-report","login"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
+        for(String page:List.of("teacher/dashboard","teacher/course-selection","teacher/my-courses","teacher/attendance","teacher/grade-entry","admin/dashboard","admin/teachers","admin/students","admin/teacher-requests","admin/offerings","admin/advising-control","admin/alumni-card","admin/permissions","admin/routine","admin/audit","student/dashboard","student/pre-advising","student/advising","student/routine","student/drop","student/grade-report","login"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
         for(String page:List.of("mock-gateway","admin/payments","admin/cache-performance","student/payment"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(404);
     }
 
@@ -153,5 +154,28 @@ class WorkflowTests {
         long studentId=db.count("SELECT id FROM users WHERE login_id='S001'");
         call("DELETE","/api/admin/students/"+studentId,admin,null,200);
         assertThat(db.count("SELECT COUNT(*) FROM user_permission_grants WHERE user_id=?",studentId)).isZero();
+    }
+
+    @Test @Order(8) void auditHistoryPaginatesAndIsVisibleOnlyToAdmins() throws Exception {
+        String path = "/api/admin/audit";
+        call("GET", path, null, null, 401);
+        call("GET", path, teacher, null, 403);
+        call("GET", path, other, null, 403);
+        long actor = db.count("SELECT id FROM users WHERE login_id='admin'");
+        for (int entry = 0; entry < 25; entry++) db.audit(actor, "TEST_AUDIT", "section", first, "Entry " + entry);
+        db.audit(null, "TEST_AUDIT", "section", first, "System entry");
+
+        var initial = call("GET", path, admin, null, 200);
+        assertThat(initial.get("page").asLong()).isEqualTo(1);
+        assertThat(initial.get("total").asLong()).isEqualTo(db.count("SELECT COUNT(*) FROM audit_logs"));
+        var items = initial.get("items");
+        assertThat(items.size()).isEqualTo(25);
+        assertThat(items.get(0).get("detail").asText()).isEqualTo("System entry");
+        assertThat(items.get(0).get("actor").isNull()).isTrue();
+        assertThat(items.get(1).get("actor").asText()).isNotBlank();
+        var next = call("GET", path + "?page=2", admin, null, 200);
+        assertThat(next.get("items").get(0).get("id").asLong()).isLessThan(items.get(24).get("id").asLong());
+        var last = call("GET", path + "?page=9223372036854775807", admin, null, 200);
+        assertThat(last.get("page").asLong()).isEqualTo(initial.get("pages").asLong());
     }
 }

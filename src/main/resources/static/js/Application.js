@@ -2,8 +2,10 @@ import { LoginPage } from './pages/LoginPage.js';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage.js';
 import { AdvisingControlPage } from './pages/admin/AdvisingControlPage.js';
 import { AlumniCardPage } from './pages/admin/AlumniCardPage.js';
+import { AuditPage } from './pages/admin/AuditPage.js';
 import { OfferingsPage } from './pages/admin/OfferingsPage.js';
 import { PermissionsPage } from './pages/admin/PermissionsPage.js';
+import { RoutineEditPage } from './pages/admin/RoutineEditPage.js';
 import { StudentsPage } from './pages/admin/StudentsPage.js';
 import { TeacherRequestsPage } from './pages/admin/TeacherRequestsPage.js';
 import { TeachersPage } from './pages/admin/TeachersPage.js';
@@ -29,6 +31,8 @@ export class Application {
         'admin/advising-control': AdvisingControlPage,
         'admin/alumni-card': AlumniCardPage,
         'admin/permissions': PermissionsPage,
+        'admin/routine': RoutineEditPage,
+        'admin/audit': AuditPage,
         'student/dashboard': StudentDashboardPage,
         'student/advising': AdvisingPage,
         'student/pre-advising': PreAdvisingPage,

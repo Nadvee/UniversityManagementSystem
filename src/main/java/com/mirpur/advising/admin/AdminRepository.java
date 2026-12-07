@@ -161,6 +161,16 @@ import org.springframework.stereotype.Repository;
     public List < Map < String, Object >> rosterEnrollmentsList(Object ... args) {
         return database.list("SELECT u.login_id,u.full_name,e.status FROM enrollments e JOIN users u ON u.id=e.student_id WHERE e.section_id=? AND e.status='CONFIRMED'", args);
     }
+    public long auditCount() {
+        return database.count("SELECT COUNT(*) FROM audit_logs");
+    }
+    public List<Map<String, Object>> auditEntries(int limit, long offset) {
+        return database.list("""
+                SELECT a.id,a.created_at,u.full_name AS actor,a.action,a.entity,a.entity_id,a.detail
+                FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id
+                ORDER BY a.id DESC LIMIT ? OFFSET ?
+                """, limit, offset);
+    }
     public List < Map < String, Object >> deleteWindowAdvisingHoldsList(Object ... args) {
         return database.list("SELECT id,student_id FROM advising_holds WHERE window_id=? AND status='HELD' ORDER BY student_id,id", args);
     }

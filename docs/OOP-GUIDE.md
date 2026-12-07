@@ -1,6 +1,6 @@
 # Object-oriented project guide
 
-The original folder structure is retained. The application includes 19 role pages and authentication.
+The original folder structure is retained. The application includes 21 role pages and authentication.
 
 ## Layers
 

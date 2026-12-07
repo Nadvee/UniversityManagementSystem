@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
     @PostMapping("/teacher-choices/{id}/assign") public Object assign(@PathVariable long id,@RequestBody Map<String,Object> body) { return service.assign(id,body); }
     @PostMapping("/teacher-choices/{id}/reject") public Object reject(@PathVariable long id) { return service.reject(id); }
     @GetMapping("/offerings") public Object offerings() { return service.offerings(); }
+    @GetMapping("/audit") public AdminConsoleService.AuditPage audit(@RequestParam(defaultValue="1") long page) { return service.audit(page); }
     @GetMapping("/offerings/{id}/schedules") public Object schedules(@PathVariable long id) { return service.schedules(id); }
     @PostMapping("/offerings") public Object offering(@RequestBody Map<String,Object> body) { return service.offering(body); }
     @PutMapping("/offerings/{id}") public Object edit(@PathVariable long id,@RequestBody Map<String,Object> body) { return service.edit(id,body); }

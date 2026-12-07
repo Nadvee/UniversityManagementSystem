@@ -2,7 +2,7 @@
 
 Java 17 / Spring Boot application. The existing feature folders and controller → service → repository structure are preserved.
 
-The application has these 19 role pages:
+The application has these 21 role pages:
 
 | Teacher | Admin | Student |
 |---|---|---|
@@ -14,6 +14,8 @@ The application has these 19 role pages:
 | | Advising Control | Pre-Advising |
 | | Alumni Card | |
 | | Permissions | |
+| | Class Routine | |
+| | Audit Log | |
 
 Login and first-time password setup are also available.
 
@@ -48,6 +50,7 @@ Pages with live refresh read fresh data approximately once per second while visi
 - Teachers save Quiz 1, Quiz 2, Midterm, Final and Assignment marks for their assigned sections. Saved marks appear in grade reports immediately, and each course grade is calculated when all five marks are available.
 - Students can view their marks, grades, CGPA and SGPA in Grade Report. Admins can review grades under Students → View details → Results and reopen a grade for correction.
 - Teacher Requests assign teachers to sections. Course Offerings supports section editing, clickable Enabled/Disabled status, **Enrolled Students**, and Delete.
+- Admin Class Routine shows the current semester's section schedules with search, schedule editing and print or PDF export through the browser. Audit Log lists recorded activity newest first, 25 entries per page.
 - Advising Control creates, opens, closes and deletes advising windows. Its manual cache/seat tool panel has been removed.
 - Student Advising reserves seats for ten minutes, checks prerequisites, timetable clashes and credit limits, then confirms enrollment and updates the class routine.
 - Students use Pre-Advising to plan sections by department, faculty, course name or code. Their shortlist shows credit totals and warnings and is available during Advising.

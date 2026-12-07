@@ -4,9 +4,11 @@ import com.mirpur.advising.grade.GradeReportService;
 import com.mirpur.advising.shared.security.Access;
 import java.util.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import static com.mirpur.advising.shared.db.JdbcDatabase.*;
 @Service public class AdminConsoleService {
+    private static final int AUDIT_PAGE_SIZE = 25;
     private final AdminRepository db;
     private final Access access;
     private final AdminService admin;
@@ -49,6 +51,14 @@ import static com.mirpur.advising.shared.db.JdbcDatabase.*;
     public Object offeringStatus(long id,Map<String,Object> body) { require(body.get("offered") instanceof Boolean,"Offering status must be true or false."); return admin.offeringStatus(access.id(),id,Boolean.TRUE.equals(body.get("offered"))); }
     public Object deleteOffering(long id) { return offerings.delete(access.id(),id); }
     public Object roster(long id) { return db.rosterEnrollmentsList(id); }
+    public record AuditPage(List<Map<String,Object>> items, long total, long page, long pages) {}
+    @Transactional(readOnly=true, isolation=Isolation.REPEATABLE_READ)
+    public AuditPage audit(long requestedPage) {
+        long total = db.auditCount();
+        long pages = total == 0 ? 1 : (total - 1) / AUDIT_PAGE_SIZE + 1;
+        long page = Math.max(1, Math.min(requestedPage, pages));
+        return new AuditPage(db.auditEntries(AUDIT_PAGE_SIZE, (page - 1) * AUDIT_PAGE_SIZE), total, page, pages);
+    }
     public Object windows() { return advising.windows(); }
     public Object window(Map<String,Object> body) { return admin.window(access.id(),body); }
     public Object deleteWindow(long id) {
