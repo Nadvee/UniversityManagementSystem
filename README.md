@@ -8,11 +8,9 @@
 | Attendance | Teacher Requests | Semester Drop |
 | Grade Entry | Course Offerings | Grade Report |
 | | Advising Control | Pre-Advising |
-| | Alumni Card | |
-| | Permissions | |
-| | Class Routine | |
+| | Alumni Card | Advising Rules |
+| | Permissions | Payment |
+| | Class Routine | Payment Receipt |
 | | Audit Log | |
-| | Payments | Advising Rules |
-| | | Payment |
-| | | Payment Receipt |
+| | Payments | |
 
