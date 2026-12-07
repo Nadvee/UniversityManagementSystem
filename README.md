@@ -1,9 +1,5 @@
 # University Management System
 
-Java 17 / Spring Boot application. The existing feature folders and controller → service → repository structure are preserved.
-
-The application has these 25 role pages:
-
 | Teacher | Admin | Student |
 |---|---|---|
 | Dashboard | Dashboard | Dashboard |
@@ -20,4 +16,3 @@ The application has these 25 role pages:
 | | | Payment |
 | | | Payment Receipt |
 
-Login and first-time password setup are also available.
