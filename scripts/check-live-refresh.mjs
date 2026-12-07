@@ -83,6 +83,40 @@ await retry();
 assert.equal(attempts, 2, 'A failed read must not permanently block later refreshes.');
 retryPage.destroy();
 
+const workspace = new BasePage('workspace'), workspacePolls = [];
+workspace.every = callback => { workspacePolls.push(callback); return { stop() {} }; };
+Object.assign(workspace.context, { user: { full_name: 'Initial user' }, ref: { courses: [] } });
+let users = 0, references = 0, workspaceReads = 0;
+workspace.api.currentUser = async () => ({ full_name: 'User ' + ++users });
+workspace.api.reference = async () => ({ courses: [++references] });
+const readWorkspace = async () => ++workspaceReads;
+const workspaceView = workspace.watch(readWorkspace, () => {});
+const workspaceDetail = workspace.watch(readWorkspace, () => {});
+const realNow = Date.now;
+let time = 100_000;
+try {
+    Date.now = () => time;
+    await Promise.all([workspaceView(), workspaceDetail()]);
+    const tick = () => Promise.all(workspacePolls.map(callback => callback()));
+    await tick();
+    assert.deepEqual([users, references], [1, 1], 'Watchers share the same account and reference requests.');
+    time += 1_000;
+    await tick();
+    assert.deepEqual([users, references, workspaceReads], [1, 1, 6], 'Page data keeps refreshing between account checks.');
+    time += 29_000;
+    await tick();
+    assert.deepEqual([users, references], [2, 2]);
+    window.dispatchEvent(new Event('focus'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual([users, references], [3, 3], 'Returning to the tab refreshes shared account and reference data.');
+    assert.equal(workspace.context.user.full_name, 'User 3');
+    assert.deepEqual(workspace.context.ref.courses, [3]);
+} finally {
+    workspace.destroy();
+    Date.now = realNow;
+}
+
 for (const file of ['admin/AdminDashboardPage','admin/AccountDirectoryPage','admin/TeacherRequestsPage','admin/SectionEditorPage','admin/AdvisingControlPage','teacher/TeacherDashboardPage','teacher/CourseSelectionPage','teacher/MyCoursesPage','student/StudentDashboardPage','student/AdvisingPage','student/RoutinePage','student/DropPage']) {
     assert.match(fs.readFileSync('src/main/resources/static/js/pages/' + file + '.js','utf8'), /this\.watch\(/, file + ' has no live data reader');
 }

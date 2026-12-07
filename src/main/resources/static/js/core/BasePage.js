@@ -3,12 +3,17 @@ import { ApiClient } from './ApiClient.js';
 import { BaseApi } from '../api/BaseApi.js';
 import { UiKit } from './UiKit.js';
 import { Poller } from './Poller.js';
+
+const CONTEXT_REFRESH_INTERVAL = 30_000;
+
 export class BasePage {
     #context;
     #session = new Session();
     #ui = new UiKit();
     #api;
     #pollers = [];
+    #contextRefresh;
+    #lastContextRefresh = 0;
     constructor(page) { this.#context = { page }; this.#api = new BaseApi(new ApiClient(this.#session)); }
     get context() { return this.#context; }
     get session() { return this.#session; }
@@ -20,6 +25,7 @@ export class BasePage {
                 return;
             this.mountLayout();
             await this.load();
+            this.#lastContextRefresh = Date.now();
             await this.render();
             this.bind();
             window.addEventListener('pagehide', () => this.destroy(), { once: true });
@@ -37,22 +43,38 @@ export class BasePage {
     async load() { }
     async render() { }
     bind() { }
+
+    #refreshContext(returnedToPage) {
+        const { user, ref } = this.context;
+        if (!user || !ref) return;
+        if (this.#contextRefresh) return this.#contextRefresh;
+        if (!returnedToPage && Date.now() - this.#lastContextRefresh < CONTEXT_REFRESH_INTERVAL) return;
+
+        this.#lastContextRefresh = Date.now();
+        this.#contextRefresh = Promise.all([this.api.currentUser(), this.api.reference()])
+            .then(([currentUser, reference]) => {
+                if (this.ui.signal.aborted) return false;
+                if (this.requiredRole && currentUser.role !== this.requiredRole) {
+                    location.replace(this.session.homePath(currentUser.role));
+                    return false;
+                }
+                Object.assign(user, currentUser);
+                Object.assign(ref, reference);
+            })
+            .finally(() => { this.#contextRefresh = undefined; });
+        return this.#contextRefresh;
+    }
+
     watch(read, paint, { interval = 1000, root = () => this.context.content, active = () => true, onMissing } = {}) {
         let inFlight, snapshot, poller;
-        const refresh = (force = true) => {
+        const refresh = (force = true, returnedToPage = false) => {
             if (this.ui.signal.aborted || !active() || (!force && (document.hidden || this.ui.isBusy))) return Promise.resolve();
             if (inFlight) return force ? inFlight.then(() => refresh(true), () => refresh(true)) : inFlight;
             inFlight = Promise.resolve().then(async () => {
                 try {
-                    if (!force && this.context.user && this.context.ref) {
-                        const [user, reference] = await Promise.all([this.api.currentUser(), this.api.reference()]);
-                        if (this.ui.signal.aborted || !active()) return;
-                        if (this.requiredRole && user.role !== this.requiredRole) {
-                            location.replace(this.session.homePath(user.role));
-                            return;
-                        }
-                        Object.assign(this.context.user, user);
-                        Object.assign(this.context.ref, reference);
+                    if (!force) {
+                        const current = await this.#refreshContext(returnedToPage);
+                        if (current === false || this.ui.signal.aborted || !active()) return;
                     }
                     const data = await read();
                     if (this.ui.signal.aborted || !active() || (!force && this.ui.isBusy)) return;
@@ -81,8 +103,8 @@ export class BasePage {
         };
         if (typeof window !== 'undefined') {
             poller = this.every(() => refresh(false), interval);
-            window.addEventListener('focus', () => refresh(false), { signal: this.ui.signal });
-            document.addEventListener?.('visibilitychange', () => refresh(false), { signal: this.ui.signal });
+            window.addEventListener('focus', () => refresh(false, true), { signal: this.ui.signal });
+            document.addEventListener?.('visibilitychange', () => refresh(false, true), { signal: this.ui.signal });
         }
         refresh.stop = () => poller?.stop();
         return refresh;
