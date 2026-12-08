@@ -1,22 +1,64 @@
 import { AdminPage } from '../../core/AdminPage.js';
-import { CountdownTimer } from '../../components/CountdownTimer.js';
+import { DashboardView } from '../../components/DashboardView.js';
+
 export class AdminDashboardPage extends AdminPage {
     constructor() { super('dashboard'); }
+
     async render() {
-        const ctx = this.context;
-        const { page, content, ref, user } = ctx;
-        const { $, esc, api, table, panel, body, metric, badge, fmtDate } = this.ui.bindings(this.api);
-        const timers = new CountdownTimer(this.ui).render.bind(new CountdownTimer(this.ui));
-        const metricsMarkup = state => metric('Students', state.students, 'Admin-created student accounts') + metric('Teachers', state.teachers, 'Faculty community') + metric('Sections', state.sections, 'Current academic catalogue') + metric('Open windows', state.windows.filter(w => w.status === 'OPEN').length, 'Advising control', 'green');
-        const activityMarkup = state => table(state.audit, [['ID', 'id'], ['Action', r => badge(r.action)], ['By', 'actor'], ['Details', 'detail'], ['Time', r => fmtDate(r.created_at)]]);
-        $('#subtitle').textContent = 'A clear view of your academic day.';
+        const { content, ref, user } = this.context;
+        const { $, $$, api, table, panel, body, badge, fmtDate, select } = this.ui.bindings(this.api);
+        const view = new DashboardView(this.ui);
+        let selectedAction = '';
+        const activity = rows => {
+            const filtered = selectedAction ? rows.filter(row => row.action === selectedAction) : rows;
+            return table(filtered, [
+                ['ID', 'id'], ['Action', row => badge(row.action)], ['By', 'actor'],
+                ['Details', 'detail'], ['Time', row => fmtDate(row.created_at)]
+            ], 'No activity to display.');
+        };
         const load = this.watch(() => Promise.all([api('/dashboard/me'), api('/notices')]), ([data, notices]) => {
-        const welcome = '<div class="welcome welcome-admin"><div><h2>Welcome back, ' + esc(user.full_name.split(' ')[0]) + '.</h2><p>' + ({ STUDENT: 'Plan your courses. Stay on track. Make this semester yours.', TEACHER: 'Your teaching, course requests and student progress, in one place.', ADMIN: 'Manage your academic community and keep advising running smoothly.' }[user.role]) + '</p></div><span class="term">' + esc(ctx.ref.semesters.find(s => s.is_current)?.name || 'Current semester') + '</span></div>';
-        const noticeHTML = body(notices.map(n => '<article class="notice">' + badge(n.category) + "<h3 class=\"layout-3\">" + esc(n.title) + '</h3><p>' + esc(n.body) + '</p>' + (n.start_at ? '<p>' + fmtDate(n.start_at) + ' — ' + fmtDate(n.end_at) + '</p>' : '') + '<small>' + fmtDate(n.published_at) + '</small></article>').join('') || '<p class="muted">No notices at the moment.</p>');
-        content.innerHTML = welcome + '<div class="metrics" id="dashboard-metrics">' + metricsMarkup(data) + '</div><div class="grid"><div class="span-8">' + panel('Recent activity', '<div id="recent-activity">' + activityMarkup(data) + '</div>', 'Latest 8 account, teaching and advising changes') + panel('Administration shortcuts', body('<div class="quick-links">' + [['students', 'Manage Students', '♧'], ['teachers', 'Manage Teachers', '♧'], ['advising-control', 'Advising Control', '◷'], ['teacher-requests', 'Teacher Requests', '☷'], ['offerings', 'Course Offerings', '▤']].map(l => '<a class="quick-link" href="' + l[0] + '.html"><span>' + l[2] + '</span>' + l[1] + '</a>').join('') + '</div>')) + '</div><div class="span-4">' + panel('Notice board', noticeHTML) + '</div></div>';
-        timers();
+            const openWindows = data.windows.filter(window => window.status === 'OPEN');
+            const welcome = view.welcome({
+                user, semester: ref.semesters.find(semester => semester.is_current)?.name,
+                href: '/admin/advising-control.html', action: 'Manage advising',
+                label: 'Open windows', value: openWindows.length,
+                detail: openWindows.length + ' open · ' + data.windows.filter(window => window.status === 'SCHEDULED').length + ' scheduled'
+            });
+            const stats = view.stats([
+                { label: 'Students', value: data.students, hint: 'Student accounts',
+                    href: '/admin/students.html', icon: '♧' },
+                { label: 'Teachers', value: data.teachers, hint: 'Faculty accounts',
+                    href: '/admin/teachers.html', icon: '♧' },
+                { label: 'Sections', value: data.sections, hint: 'Course catalogue',
+                    href: '/admin/offerings.html', icon: '▦' }
+            ]);
+            const actions = [...new Set(data.audit.map(row => row.action))].sort();
+            if (selectedAction && !actions.includes(selectedAction)) selectedAction = '';
+            const filter = select('Activity type', 'dashboard-action-filter', [
+                ['', 'All activity'], ...actions.map(action => [action, action.replaceAll('_', ' ')])
+            ], selectedAction);
+            const recent = panel('Recent activity', body('<div class="dashboard-activity-filter">' + filter + view.activityChart(data.audit, selectedAction) + '</div>') +
+                '<div id="dashboard-audit-rows">' + activity(data.audit) + '</div>', 'Latest 8 changes',
+                '<a class="dashboard-panel-link" href="/admin/audit.html">Audit log <span aria-hidden="true">→</span></a>');
+
+            const rail = view.shortcuts([
+                    ['Teacher Requests', '/admin/teacher-requests.html', '☷'],
+                    ['Permissions', '/admin/permissions.html', '⚿'],
+                    ['Payments', '/admin/payments.html', '▣']
+                ]) + view.notices(notices);
+            view.render(content, welcome + stats + recent + view.dates(data, '/admin/advising-control.html'), rail, data, notices);
+            const control = $('#dashboard-action-filter', content);
+            control?.addEventListener?.('change', () => {
+                selectedAction = control.value;
+                $('#dashboard-audit-rows', content).innerHTML = activity(data.audit);
+                for (const button of $$('[data-activity]', content)) button.setAttribute('aria-pressed', String(button.dataset.activity === selectedAction));
+            });
+            for (const button of $$('[data-activity]', content)) button.addEventListener('click', () => {
+                control.value = selectedAction === button.dataset.activity ? '' : button.dataset.activity;
+                control.dispatchEvent(new Event('change'));
+            });
         });
         await load();
-        this.every(timers, 1000);
+        view.bind(this.api, load);
     }
 }

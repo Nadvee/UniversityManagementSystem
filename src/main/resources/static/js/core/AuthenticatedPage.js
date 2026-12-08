@@ -15,17 +15,20 @@ export class AuthenticatedPage extends BasePage {
         }
         return true;
     }
-    mountLayout() { new ApplicationShell(this.ui).render(this.context.user, this.context.page); this.context.content = document.querySelector('#content'); }
+    mountLayout() {
+        const shell = new ApplicationShell(this.ui);
+        shell.render(this.context.user, this.context.page);
+        shell.bindNavigation();
+        this.context.content = document.querySelector('#content');
+    }
     async load() { this.context.ref = await this.api.reference(); }
     bind() {
-        const { actions, $ } = this.ui.bindings();
-        actions(async (action) => {
+        const { actions } = this.ui.bindings();
+        actions(async action => {
             if (action === 'logout') {
                 this.session.logout();
                 location.replace('/login.html');
             }
-            if (action === 'menu')
-                $('.sidebar').classList.toggle('open');
             if (action === 'print')
                 window.print();
         });

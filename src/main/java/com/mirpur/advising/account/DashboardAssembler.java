@@ -4,5 +4,5 @@ import java.util.Map;
 
 public interface DashboardAssembler {
     String role();
-    Object assemble(Map < String, Object > user);
+    Map<String, Object> assemble(Map<String, Object> user);
 }

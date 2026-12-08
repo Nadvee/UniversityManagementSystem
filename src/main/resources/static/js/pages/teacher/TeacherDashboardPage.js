@@ -1,20 +1,42 @@
 import { TeacherPage } from '../../core/TeacherPage.js';
-import { CountdownTimer } from '../../components/CountdownTimer.js';
+import { DashboardView } from '../../components/DashboardView.js';
+import { DashboardSchedule } from '../../components/DashboardSchedule.js';
+
 export class TeacherDashboardPage extends TeacherPage {
     constructor() { super('dashboard'); }
+
     async render() {
-        const ctx = this.context;
-        const { page, content, ref, user } = ctx;
-        const { $, esc, api, panel, body, metric, badge, fmtDate } = this.ui.bindings(this.api);
-        const timers = new CountdownTimer(this.ui).render.bind(new CountdownTimer(this.ui));
-        $('#subtitle').textContent = 'A clear view of your academic day.';
+        const { content, ref, user } = this.context;
+        const { api } = this.ui.bindings(this.api);
+        const view = new DashboardView(this.ui);
+        const schedule = new DashboardSchedule(this.ui, content, {
+            title: 'Teaching schedule', href: '/teacher/my-courses.html'
+        });
         const load = this.watch(() => Promise.all([api('/dashboard/me'), api('/notices')]), ([data, notices]) => {
-        const welcome = '<div class="welcome welcome-teacher"><div><h2>Welcome back, ' + esc(user.full_name.split(' ')[0]) + '.</h2><p>' + ({ STUDENT: 'Plan your courses. Stay on track. Make this semester yours.', TEACHER: 'Your teaching, course requests and student progress, in one place.', ADMIN: 'Manage your academic community and keep advising running smoothly.' }[user.role]) + '</p></div><span class="term">' + esc(ctx.ref.semesters.find(s => s.is_current)?.name || 'Current semester') + '</span></div>';
-        const noticeHTML = body(notices.map(n => '<article class="notice">' + badge(n.category) + "<h3 class=\"layout-3\">" + esc(n.title) + '</h3><p>' + esc(n.body) + '</p>' + (n.start_at ? '<p>' + fmtDate(n.start_at) + ' — ' + fmtDate(n.end_at) + '</p>' : '') + '<small>' + fmtDate(n.published_at) + '</small></article>').join('') || '<p class="muted">No notices at the moment.</p>');
-        content.innerHTML = welcome + '<div class="metrics">' + metric('Assigned sections', data.assigned, 'Current semester') + metric('Pending choices', data.pending, 'Draft and confirmed requests', 'gold') + metric('Teacher ID', user.login_id, 'Your faculty account') + metric('Teaching workspace', 'Ready', 'Choose courses and view assigned sections', 'green') + '</div><div class="grid"><div class="span-8">' + panel('Your teaching workspace', body('<div class="quick-links"><a class="quick-link" href="course-selection.html"><span>▤</span>Course Selection</a><a class="quick-link" href="my-courses.html"><span>▦</span>My Courses</a></div>')) + '</div><div class="span-4">' + panel('Notice board', noticeHTML) + '</div></div>';
-        timers();
+            const routine = data.routine ?? [];
+            const welcome = view.welcome({
+                user, semester: ref.semesters.find(semester => semester.is_current)?.name,
+                href: '/teacher/attendance.html', action: 'Take attendance',
+                label: 'Weekly sessions', value: routine.length, metricHref: '/teacher/my-courses.html',
+                detail: routine.length + ' weekly sessions across ' + data.assigned + ' assigned sections'
+            });
+            const stats = view.stats([
+                { label: 'Assigned sections', value: data.assigned, hint: 'Current semester',
+                    href: '/teacher/my-courses.html', icon: '▦' },
+                { label: 'Pending choices', value: data.pending, hint: 'Draft and confirmed requests',
+                    href: '/teacher/course-selection.html', icon: '▤' },
+                { label: 'Teacher ID', value: user.login_id, hint: 'Faculty profile',
+                    href: '/teacher/profile.html', icon: '♧' }
+            ]);
+            const rail = view.shortcuts([
+                ['Course Selection', '/teacher/course-selection.html', '▤'],
+                ['Grade Entry', '/teacher/grade-entry.html', '✓'],
+                ['My Courses', '/teacher/my-courses.html', '▦']
+            ]) + view.notices(notices);
+            view.render(content, welcome + stats + schedule.render(routine) + view.dates(data), rail, data, notices);
         });
         await load();
-        this.every(timers, 1000);
+        view.bind(this.api, load);
+        schedule.bind();
     }
 }

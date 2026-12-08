@@ -1,24 +1,55 @@
 import { StudentPage } from '../../core/StudentPage.js';
+import { DashboardView } from '../../components/DashboardView.js';
+import { DashboardSchedule } from '../../components/DashboardSchedule.js';
 import { WindowBanner } from '../../components/WindowBanner.js';
 import { CountdownTimer } from '../../components/CountdownTimer.js';
+
 export class StudentDashboardPage extends StudentPage {
     constructor() { super('dashboard'); }
+
     async render() {
-        const ctx = this.context;
-        const { page, content, ref, user } = ctx;
-        const { $, esc, api, panel, body, metric, badge, fmtDate, routine } = this.ui.bindings(this.api);
-        const windowBanner = new WindowBanner(this.ui).render.bind(new WindowBanner(this.ui));
-        const timers = new CountdownTimer(this.ui).render.bind(new CountdownTimer(this.ui));
-        $('#subtitle').textContent = 'A clear view of your academic day.';
+        const { content, ref, user } = this.context;
+        const { api, esc, panel, body } = this.ui.bindings(this.api);
+        const view = new DashboardView(this.ui);
+        const schedule = new DashboardSchedule(this.ui, content, {
+            title: 'Weekly class schedule', href: '/student/routine.html'
+        });
+        const windowBanner = new WindowBanner(this.ui);
+        const timer = new CountdownTimer(this.ui);
         const load = this.watch(() => Promise.all([api('/dashboard/me'), api('/notices')]), ([data, notices]) => {
-        const welcome = '<div class="welcome welcome-student"><div><h2>Welcome back, ' + esc(user.full_name.split(' ')[0]) + '.</h2><p>' + ({ STUDENT: 'Plan your courses. Stay on track. Make this semester yours.', TEACHER: 'Your teaching, course requests and student progress, in one place.', ADMIN: 'Manage your academic community and keep advising running smoothly.' }[user.role]) + '</p></div><span class="term">' + esc(ctx.ref.semesters.find(s => s.is_current)?.name || 'Current semester') + '</span></div>';
-        const noticeHTML = body(notices.map(n => '<article class="notice">' + badge(n.category) + "<h3 class=\"layout-3\">" + esc(n.title) + '</h3><p>' + esc(n.body) + '</p>' + (n.start_at ? '<p>' + fmtDate(n.start_at) + ' — ' + fmtDate(n.end_at) + '</p>' : '') + '<small>' + fmtDate(n.published_at) + '</small></article>').join('') || '<p class="muted">No notices at the moment.</p>');
-        const p = data.profile;
-        const links = [['pre-advising', 'Pre-Advising', '▤'], ['advising', 'Advising', '▤'], ['routine', 'Class Routine', '▦'], ['drop', 'Semester Drop', '⊖'], ['grade-report', 'Grade Report', '▤']];
-        content.innerHTML = welcome + windowBanner(data.windows) + '<div class="metrics">' + metric('Current CGPA', p.cgpa == null ? 'N/A' : Number(p.cgpa).toFixed(2), 'Academic standing: ' + p.status) + metric('Credits completed', p.total_credits_completed, 'Academic record', 'green') + metric('Weekly classes', data.routine.length, 'Your confirmed course sessions') + metric('Selected credits', data.selectedCredit ?? 0, 'Confirmed courses and active holds', 'gold') + '</div><div class="grid"><div class="span-8">' + panel('Quick access', body('<div class="quick-links">' + links.map(l => '<a class="quick-link" href="/student/' + l[0] + '.html"><span>' + l[2] + '</span>' + l[1] + '</a>').join('') + '</div>')) + panel('This week’s classes', routine(data.routine), 'Saturday – Thursday', '<a href="/student/routine.html" class="muted">View routine →</a>') + '</div><div class="span-4">' + panel('Student profile', body([['Name', user.full_name], ['Student ID', user.login_id], ['Department', p.department], ['Semester', p.semester]].map(([k, v]) => '<div class="profile-line"><span>' + k + '</span><strong>' + esc(v) + '</strong></div>').join(''))) + panel('Notice board', noticeHTML) + '</div></div>';
-        timers();
+            const { profile, routine } = data;
+            const cgpa = profile.cgpa == null ? '—' : Number(profile.cgpa).toFixed(2);
+            const welcome = view.welcome({
+                user, semester: ref.semesters.find(semester => semester.is_current)?.name,
+                href: '/student/grade-report.html', action: 'View grade report',
+                label: 'Current CGPA', value: cgpa, progress: profile.cgpa == null ? undefined : Number(profile.cgpa) * 25,
+                detail: profile.cgpa == null ? 'No published GPA yet' : cgpa + ' out of 4.00 · ' + profile.total_credits_completed + ' credits completed'
+            });
+            const stats = view.stats([
+                { label: 'Credits completed', value: profile.total_credits_completed, hint: 'Academic record',
+                    href: '/student/grade-report.html', icon: '✓' },
+                { label: 'Weekly classes', value: routine.length, hint: 'Confirmed course sessions',
+                    href: '/student/routine.html', icon: '▦' },
+                { label: 'Selected credits', value: data.selectedCredit ?? 0, hint: 'Confirmed courses and holds',
+                    href: '/student/advising.html', icon: '▤' }
+            ]);
+            const profileRows = [['Student ID', user.login_id], ['Department', profile.department],
+                ['Academic standing', profile.status]].map(([label, value]) =>
+                '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>').join('');
+            const rail = panel('Advising window', '<div class="dashboard-window-banner">' + windowBanner.render(data.windows) + '</div>') +
+                panel('Student profile', body('<dl class="dashboard-profile">' + profileRows + '</dl>'), '',
+                    '<a class="dashboard-panel-link" href="/student/profile.html">Profile <span aria-hidden="true">→</span></a>') +
+                view.notices(notices) + view.shortcuts([
+                    ['Pre-Advising', '/student/pre-advising.html', '▤'],
+                    ['Semester Drop', '/student/drop.html', '⊖'],
+                    ['Payment', '/student/payment.html', '▣']
+                ]);
+            view.render(content, welcome + stats + schedule.render(routine) + view.dates(data, '/student/advising.html'), rail, data, notices);
+            timer.render();
         });
         await load();
-        this.every(timers, 1000);
+        view.bind(this.api, load);
+        schedule.bind();
+        this.every(() => timer.render(), 1000);
     }
 }

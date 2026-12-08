@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
     public String role() {
         return "ADMIN";
     }
-    public Object assemble(Map < String, Object > user) {
+    public Map<String, Object> assemble(Map<String, Object> user) {
         var result = new LinkedHashMap < String, Object >();
         result.put("user", user);
         result.put("students", db.dashboardStudentsCount());

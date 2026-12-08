@@ -1,5 +1,12 @@
 {
   "controllers": {
+    "DashboardTaskController.java": [
+      "DeleteMapping\"/{id}\"",
+      "PatchMapping\"/{id}\"",
+      "PostMapping\"\"",
+      "PutMapping\"/{id}\"",
+      "RequestMapping\"/api/dashboard/tasks\""
+    ],
     "CommonController.java": [
       "GetMapping\"/auth/me\"",
       "GetMapping\"/notices\"",
@@ -103,7 +110,7 @@
       "RequestMapping\"/api/teacher\""
     ]
   },
-  "schemaSha256": "35b7ef89b1331cb43f038a371e4e8740313769640ab3cbb18aebbca27d14638e",
+  "schemaSha256": "61a122ff6f79a2dcb2b959bd2b4f9a10a3b0733849a355d7429982c01220ecbc",
   "pages": [
     "admin/advising-control.html",
     "admin/alumni-card.html",

@@ -12,12 +12,15 @@ import org.springframework.stereotype.Component;
     public String role() {
         return "TEACHER";
     }
-    public Object assemble(Map < String, Object > user) {
+    public Map<String, Object> assemble(Map<String, Object> user) {
+        long teacherId = ((Number) user.get("id")).longValue();
+        long semesterId = db.semester();
         var result = new LinkedHashMap < String, Object >();
         result.put("user", user);
-        result.put("profile", db.dashboardTeachersRecord(((Number) user.get("id")).longValue()));
-        result.put("assigned", db.dashboardSectionsCount(((Number) user.get("id")).longValue(), db.semester()));
-        result.put("pending", db.dashboardTeacherCourseChoicesCount(((Number) user.get("id")).longValue()));
+        result.put("profile", db.dashboardTeachersRecord(teacherId));
+        result.put("assigned", db.dashboardSectionsCount(teacherId, semesterId));
+        result.put("pending", db.dashboardTeacherCourseChoicesCount(teacherId));
+        result.put("routine", db.dashboardTeachingSchedule(teacherId, semesterId));
         return result;
     }
 }

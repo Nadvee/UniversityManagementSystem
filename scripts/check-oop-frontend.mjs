@@ -41,7 +41,7 @@ assert.equal(banner.render([later,nearer]),banner.render([nearer]),'Next session
 
 globalThis.document={querySelectorAll:()=>[]};
 for(const PageClass of [AdvisingPage,StudentDashboardPage]){
- const studentPage=new PageClass(),nodes=new Map(),content={innerHTML:''};
+ const studentPage=new PageClass(),nodes=new Map(),content={innerHTML:'',addEventListener(){}};
  const user={full_name:'Student Test',login_id:'S1',role:'STUDENT'};
  const course={id:1,code:'CSE101',name:'Computer Fundamentals',credit:3,faculty:'Kabir',schedule:'SAT 09:00-10:30',room:'Room 1',available:39,capacity:40};
  const profile={cgpa:null,status:'NEW',total_credits_completed:0,department:'Computing',semester:'Fall'};

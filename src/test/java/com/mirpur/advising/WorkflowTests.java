@@ -20,12 +20,46 @@ class WorkflowTests {
     @Autowired SeedRunner seed;
     String admin,teacher,student,other;long first,second,window;
     JsonNode call(String method,String path,String token,Object body,int expected) throws Exception {
-        var request=switch(method){case "POST"->post(path);case "PUT"->put(path);case "DELETE"->delete(path);default->get(path);};
+        var request=switch(method){case "POST"->post(path);case "PUT"->put(path);case "PATCH"->patch(path);case "DELETE"->delete(path);default->get(path);};
         if(token!=null)request.header("Authorization","Bearer "+token);if(body!=null)request.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
         var response=mvc.perform(request).andReturn().getResponse();assertThat(response.getStatus()).as(method+" "+path+" "+response.getContentAsString()).isEqualTo(expected);
         return response.getContentAsString().isBlank()?json.nullNode():json.readTree(response.getContentAsString());
     }
     String login(String id,String pass) throws Exception {return call("POST","/api/auth/login",null,Map.of("id",id,"password",pass),200).get("token").asText();}
+    @Test @Order(10) void dashboardTasksStayWithTheirOwner() throws Exception {
+        String path = "/api/dashboard/tasks";
+        var details = Map.of("title", " Prepare next class ", "dueDate", "2027-01-15");
+        call("POST", "/api/admin/students", admin, Map.of("name", "Task Student", "loginId", "S003", "subject", "CSE"), 200);
+        call("POST", "/api/auth/setup-password", null, Map.of("id", "S003", "password", "task-pass", "confirmPassword", "task-pass"), 200);
+        String taskStudent = login("S003", "task-pass");
+        for (String owner : List.of(admin, teacher, taskStudent)) {
+            String item = path + "/" + call("POST", path, owner, details, 201).get("id").asLong();
+            String another = owner.equals(admin) ? teacher : admin;
+            assertThat(call("GET", "/api/dashboard/me", another, null, 200).get("tasks")).isEmpty();
+            call("PUT", item, another, details, 404);
+            call("PATCH", item, another, Map.of("completed", true), 404);
+            call("DELETE", item, another, null, 404);
+            var created = call("GET", "/api/dashboard/me", owner, null, 200).get("tasks").get(0);
+            assertThat(created.get("title").asText()).isEqualTo("Prepare next class");
+            assertThat(created.get("due_date").asText()).isEqualTo("2027-01-15");
+            call("PATCH", item, owner, Map.of("completed", true), 204);
+            call("PUT", item, owner, Map.of("title", "Review materials"), 204);
+            var edited = call("GET", "/api/dashboard/me", owner, null, 200).get("tasks").get(0);
+            assertThat(edited.get("completed").asBoolean()).isTrue();
+            assertThat(edited.get("due_date").isNull()).isTrue();
+            assertThat(edited.get("title").asText()).isEqualTo("Review materials");
+            call("PATCH", item, owner, Map.of("completed", false), 204);
+            call("DELETE", item, owner, null, 204);
+            assertThat(call("GET", "/api/dashboard/me", owner, null, 200).get("tasks")).isEmpty();
+        }
+        call("POST", path, admin, Map.of("title", " "), 400);
+        call("POST", path, admin, Map.of("title", "Review", "dueDate", "invalid"), 400);
+        call("POST", path, null, details, 401);
+        long studentId = db.count("SELECT id FROM users WHERE login_id='S003'");
+        call("POST", path, taskStudent, details, 201);
+        call("DELETE", "/api/admin/students/" + studentId, admin, null, 200);
+        assertThat(db.count("SELECT COUNT(*) FROM dashboard_tasks WHERE user_id=?", studentId)).isZero();
+    }
     @Test @Order(1) void accountsAndRoleAccessRemainAvailable() throws Exception {
         assertThat(db.count("SELECT COUNT(*) FROM users")).isEqualTo(1);assertThat(db.count("SELECT COUNT(*) FROM sections")).isEqualTo(100);
         admin=login("admin","test-admin");
@@ -46,6 +80,11 @@ class WorkflowTests {
             long choice=db.count("SELECT id FROM teacher_course_choices WHERE teacher_id=(SELECT id FROM users WHERE login_id='T001') AND course_id=?",course);
             call("POST","/api/admin/teacher-choices/"+choice+"/assign",admin,Map.of("sectionId",course==course1?first:second),200);
         }
+        var teachingSchedule = call("GET", "/api/dashboard/me", teacher, null, 200).get("routine");
+        var teachingCourses = new HashSet<String>();
+        teachingSchedule.forEach(session -> teachingCourses.add(session.get("code").asText()));
+        assertThat(teachingCourses).containsExactlyInAnyOrder("BBA101", "BBA102");
+        assertThat(teachingSchedule.toString()).contains("\"day\":\"THU\"", "\"start_time\":\"20:00:00\"");
         window=call("POST","/api/admin/windows",admin,Map.of("name","Core Window","startAt",LocalDateTime.now().plusMinutes(10).toString(),"sectionIds",List.of(first,second)),200).get("id").asLong();
         call("POST","/api/admin/windows/"+window+"/open",admin,null,200);
         assertThat(call("GET","/api/advising/courses",student,null,200).size()).isEqualTo(2);

@@ -25,18 +25,42 @@ for (const [role, names] of Object.entries(pages)) {
     new ApplicationShell(kit).render({ role, full_name: 'Test User' }, 'dashboard');
     const nav = app.innerHTML.match(/<nav class="nav-items">([\s\S]*?)<\/nav>/)[1];
     assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(match => match[1]), names.map(name => '/' + area + '/' + name + '.html'));
+    assert.ok(app.innerHTML.includes('class="sidebar" id="workspace-sidebar" data-workspace="' + area + '"'));
+    assert.match(nav, /aria-current="page"/);
 }
 kit.destroy();
 
 for (const [role, Page] of [['ADMIN', AdminDashboardPage], ['TEACHER', TeacherDashboardPage], ['STUDENT', StudentDashboardPage]]) {
-    const page = new Page(), content = { innerHTML: '' }, nodes = new Map();
+    const page = new Page(), nodes = new Map();
+    const content = { innerHTML: '', addEventListener(event, listener) { this[event] = listener; } };
+    const today = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Dhaka' }).format().toUpperCase();
+    const chosenDay = today === 'MON' ? 'TUE' : 'MON';
     Object.assign(page.context, { content, user: { role, full_name: 'Test User', login_id: 'TEST1' }, ref: { semesters: [{ is_current: true, name: 'Current semester' }] } });
     const original = page.ui.bindings();
     page.ui.bindings = () => ({ ...original,
-        $(selector) { if (!nodes.has(selector)) nodes.set(selector, { textContent: '' }); return nodes.get(selector); },
+        actions() {},
+        $(selector) {
+            if (!nodes.has(selector)) nodes.set(selector, {
+                innerHTML: '', addEventListener(event, handler) { this[event] = handler; }
+            });
+            return nodes.get(selector);
+        },
+        $$(selector) { return selector === '.dashboard-notice[open]' ? [{ dataset: { noticeId: '42' } }] : []; },
         async api(path) {
-            if (path === '/notices') return [];
-            if (path === '/dashboard/me') return { students: 2, teachers: 1, sections: 3, windows: [], audit: [], assigned: 1, pending: 0, profile: { cgpa: null, status: 'NEW', total_credits_completed: 0, department: 'CSE', semester: 'Current' }, routine: [], selectedCredit: 0 };
+            if (path === '/notices') return [
+                { id: 43, title: 'Next session', body: 'Select courses next week.' },
+                { id: 42, title: 'Room <update>', body: 'Rooms A & B are open.' }
+            ];
+            if (path === '/dashboard/me') return {
+                students: 2, teachers: 1, sections: 3, windows: [],
+                tasks: [{ id: 6, title: 'Review <draft>', completed: false, due_date: '2027-02-01' }],
+                audit: [{ id: 1, action: 'CREATE_ACCOUNT', detail: 'Account created' },
+                    { id: 2, action: 'CLOSE_WINDOW', detail: 'Window closed' }],
+                assigned: 1, pending: 0, selectedCredit: 3,
+                profile: { cgpa: 3.75, status: 'NEW', total_credits_completed: 0, department: 'CSE', semester: 'Current' },
+                routine: [{ day: chosenDay, name: 'Computer Fundamentals', code: 'CSE101',
+                    start_time: '09:00:00', end_time: '10:30:00', room: 'Room 1' }]
+            };
             throw new Error('Unexpected request: ' + path);
         }
     });
@@ -45,6 +69,29 @@ for (const [role, Page] of [['ADMIN', AdminDashboardPage], ['TEACHER', TeacherDa
     for (const match of content.innerHTML.matchAll(/href="([^"]+)"/g)) {
         const url = new URL(match[1], 'http://test/' + role.toLowerCase() + '/dashboard.html');
         assert.ok(allowed.has(url.pathname.slice(1)), 'Dashboard links to a removed page: ' + url.pathname);
+    }
+    assert.match(content.innerHTML, /Hello, Test\./);
+    assert.match(content.innerHTML, /0 of 1 done/);
+    assert.match(content.innerHTML, /Edit Review &lt;draft&gt;/);
+    assert.match(content.innerHTML, /Dates &amp; deadlines/);
+    assert.match(content.innerHTML, /data-notice-id="43">/);
+    assert.match(content.innerHTML, /data-notice-id="42" open><summary/);
+    assert.match(content.innerHTML, /Room &lt;update&gt;/);
+    if (role === 'ADMIN') {
+        const filter = nodes.get('#dashboard-action-filter');
+        filter.value = 'CLOSE_WINDOW';
+        filter.change();
+        assert.match(nodes.get('#dashboard-audit-rows').innerHTML, /Window closed/);
+        assert.doesNotMatch(nodes.get('#dashboard-audit-rows').innerHTML, /Account created/);
+    } else {
+        assert.match(content.innerHTML, /No classes scheduled for this day/);
+        assert.match(content.innerHTML, /role="radiogroup" aria-label="Choose a day"/);
+        assert.ok(content.innerHTML.includes('value="' + today + '" checked'));
+        content.change({ target: { name: 'dashboard-day', value: chosenDay } });
+        assert.match(nodes.get('#dashboard-day-classes').innerHTML, /Computer Fundamentals/);
+        content.change({ target: { id: 'dashboard-measure', value: 'hours' } });
+        assert.match(nodes.get('.dashboard-week').innerHTML, /1 class, 1.5 hours/);
+        assert.ok(nodes.get('.dashboard-week').innerHTML.includes('value="' + chosenDay + '" checked'));
     }
     page.destroy();
 }

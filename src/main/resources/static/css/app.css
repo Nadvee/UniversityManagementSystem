@@ -15,6 +15,30 @@
 #profile-form .form-grid{align-items:start}
 .account-personal-details .profile-line{gap:1rem}
 .account-personal-details strong{text-align:right;white-space:pre-line;overflow-wrap:anywhere;min-width:0}
+
+/* The same navigation moves into a native dialog on narrow screens. */
+.sidebar-masthead { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #ffffff15; }
+.sidebar .brand { color: white; border: 0; }
+.sidebar .nav-label { text-transform: uppercase; }
+.sidebar :is(a, button):focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }
+.shell .subtitle:empty, .menu-close { display: none; }
+.workspace-drawer {
+    position: fixed; inset: 0 auto 0 0; margin: 0; padding: 0; border: 0; border-radius: 0;
+    width: min(270px, 85vw); height: 100%; max-height: none;
+}
+.workspace-drawer::backdrop { background: #0b203a66; }
+.workspace-drawer .sidebar { position: static; width: 100%; height: 100%; transform: none; }
+@media (max-width: 720px) {
+    #app > .sidebar { display: none; }
+    .menu-toggle, .menu-close {
+        display: grid; place-items: center; width: 40px; height: 40px; flex: none;
+        border: 0; border-radius: 7px; padding: 0; line-height: 1;
+    }
+    .menu-toggle { background: var(--canvas); color: var(--navy); }
+    .menu-close { margin-right: 10px; background: transparent; color: #fff; font-size: 24px; }
+    .workspace-drawer .brand { padding-inline: 16px 0; }
+    body:has(.workspace-drawer[open]) { overflow: hidden; }
+}
 .layout-8{margin-top:15px}
 .layout-9{margin:23px 0 12px}
 .layout-10{margin-top:22px}
@@ -40,7 +64,3 @@
 .alumni-card-preview{padding:26px;background:var(--canvas);border-radius:0 0 9px 9px}
 .alumni-card-preview canvas{display:block;width:min(100%,300px);height:auto;margin:auto;box-shadow:0 5px 20px #112d4e26}
 @media(max-width:920px){.alumni-card-layout{grid-template-columns:minmax(0,1fr);gap:0}}
-.welcome-admin{background:#49315f}.welcome-student{background:#0d5c53}
-.welcome-teacher{background:#f1b135;color:var(--navy)}
-.welcome-teacher p{color:var(--navy)}
-.welcome-teacher .term{border-color:#112d4e40;color:var(--navy);background:#ffffff26}

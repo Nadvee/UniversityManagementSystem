@@ -23,6 +23,18 @@ import org.springframework.stereotype.Repository;
     public long dashboardSectionsCount(Object ... args) {
         return database.count("SELECT COUNT(*) FROM sections WHERE teacher_id=? AND semester_id=?", args);
     }
+    public List<Map<String, Object>> dashboardTeachingSchedule(long teacherId, long semesterId) {
+        return database.list("""
+                SELECT c.code,c.name,s.section_no,r.name AS room,x.day,x.start_time,x.end_time
+                FROM sections s
+                JOIN courses c ON c.id=s.course_id
+                JOIN section_schedules x ON x.section_id=s.id
+                LEFT JOIN rooms r ON r.id=s.room_id
+                WHERE s.teacher_id=? AND s.semester_id=?
+                  AND NOT EXISTS (SELECT 1 FROM deleted_offerings d WHERE d.section_id=s.id)
+                ORDER BY x.start_time,c.code,s.section_no
+                """, teacherId, semesterId);
+    }
     public long dashboardTeacherCourseChoicesCount(Object ... args) {
         return database.count("SELECT COUNT(*) FROM teacher_course_choices WHERE teacher_id=? AND status IN ('SELECTED','CONFIRMED')", args);
     }

@@ -5,5 +5,78 @@ export class ApplicationShell extends Component {
         TEACHER: [['dashboard', 'Dashboard', '◫'], ['profile', 'Profile', '♧'], ['course-selection', 'Course Selection', '▤'], ['my-courses', 'My Courses', '▦'], ['attendance', 'Attendance', '✓'], ['grade-entry', 'Grade Entry', '▤']],
         ADMIN: [['dashboard', 'Dashboard', '◫'], ['teachers', 'Teachers', '♧'], ['students', 'Students', '♧'], ['teacher-requests', 'Teacher Requests', '☷'], ['offerings', 'Course Offerings', '▤'], ['routine', 'Class Routine', '▦'], ['advising-control', 'Advising Control', '◷'], ['permissions', 'Permissions', '⚿'], ['payments', 'Payments', '▣'], ['audit', 'Audit Log', '≡'], ['alumni-card', 'Alumni Card', '▣']]
     };
-    render(user, page) { const { $, esc } = this.dependencies; const menus = this.#menus, role = user.role; const title = menus[role].find(m => m[0] === page)?.[1] || ({ 'payment-receipt': 'Payment Receipt', 'mock-gateway': 'Mock Payment Gateway' }[page] || 'Dashboard'); document.title = title + ' | University of Mirpur'; $('#app').innerHTML = '<aside class="sidebar"><a class="brand" href="/' + role.toLowerCase() + '/dashboard.html"><span class="crest">M</span><div><strong>University<br>of Mirpur</strong><small>ACADEMIC PORTAL</small></div></a><div class="nav-label">' + esc(role) + ' WORKSPACE</div><nav class="nav-items">' + menus[role].map(m => '<a class="' + (page === m[0] ? 'active' : '') + '" href="/' + role.toLowerCase() + '/' + m[0] + '.html"><span class="nav-icon" aria-hidden="true">' + m[2] + '</span>' + m[1] + '</a>').join('') + '</nav><div class="sidebar-foot">University of Mirpur<br>Course Selection & Advising</div></aside><div class="shell"><header class="topbar"><button class="menu-toggle" aria-label="Toggle navigation" data-action="menu">☰</button><span class="topbar-label">Academic portal <span class="muted"> / ' + esc(title) + '</span></span><div class="user-block"><span class="avatar">' + esc(user.full_name.slice(0, 1)) + '</span><div><strong>' + esc(user.full_name) + '</strong><small>' + esc(role[0] + role.slice(1).toLowerCase()) + '</small></div><button class="btn small light" data-action="logout">Sign out</button></div></header><main class="main"><div class="print-brand">University of Mirpur</div><div class="page-heading"><div><div class="eyebrow">Your academic workspace</div><h1>' + esc(title) + '</h1><p class="subtitle" id="subtitle"></p></div><span class="date-chip">' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></div><div id="content"><div class="loading">Loading your workspace…</div></div></main><footer class="footer">© ' + new Date().getFullYear() + ' University of Mirpur · Course Selection & Advising System</footer></div>'; }
+    render(user, page) {
+        const { $, esc } = this.dependencies;
+        const role = this.#menus[user.role];
+        const workspace = user.role.toLowerCase();
+        const roleName = workspace.charAt(0).toUpperCase() + workspace.slice(1);
+        const title = role.find(([key]) => key === page)?.[1] ||
+            ({ 'payment-receipt': 'Payment Receipt', 'mock-gateway': 'Mock Payment Gateway' }[page] || 'Dashboard');
+        const date = new Intl.DateTimeFormat('en-GB', {
+            weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka'
+        }).format();
+        const navigation = role.map(([key, label, icon]) =>
+            '<a' + (page === key ? ' class="active" aria-current="page"' : '') + ' href="/' + workspace + '/' + key +
+            '.html"><span class="nav-icon" aria-hidden="true">' + icon + '</span><span class="nav-text">' + label + '</span></a>'
+        ).join('');
+        document.title = title + ' | University of Mirpur';
+        $('#app').innerHTML =
+            '<aside class="sidebar" id="workspace-sidebar" data-workspace="' + workspace + '">' +
+                '<div class="sidebar-masthead"><a class="brand" href="/' + workspace + '/dashboard.html"><span class="crest" aria-hidden="true">M</span>' +
+                '<div><strong>University of Mirpur</strong><small>ACADEMIC PORTAL</small></div></a>' +
+                '<button class="menu-close" type="button" aria-label="Close navigation">×</button></div>' +
+                '<div class="nav-label">' + roleName + ' workspace</div><nav class="nav-items">' + navigation + '</nav>' +
+                '<div class="sidebar-foot">Course Selection &amp; Advising</div>' +
+            '</aside><dialog class="workspace-drawer" id="workspace-drawer" aria-label="' + roleName + ' navigation"></dialog>' +
+            '<div class="shell" data-workspace="' + workspace + '"><header class="topbar">' +
+                '<button class="menu-toggle" type="button" aria-label="Open navigation" aria-controls="workspace-drawer" aria-haspopup="dialog" aria-expanded="false">☰</button>' +
+                (page === 'dashboard' ? '<button type="button" id="dashboard-search" class="dashboard-search-trigger" data-action="dashboard-search" ' +
+                    'aria-label="Search dashboard" aria-haspopup="dialog"><span class="search-glass" aria-hidden="true"></span>' +
+                    '<span>Search dashboard</span><kbd aria-hidden="true">Ctrl K</kbd></button>' :
+                    '<span class="topbar-label">' + roleName + ' workspace</span>') +
+                '<div class="user-block"><span class="avatar" aria-hidden="true">' + esc(user.full_name.slice(0, 1)) + '</span>' +
+                '<div><strong>' + esc(user.full_name) + '</strong><small>' + roleName + '</small></div>' +
+                '<button type="button" class="btn small light" data-action="logout">Sign out</button></div></header>' +
+                '<main class="main"><div class="print-brand">University of Mirpur</div>' +
+                '<div class="page-heading"><div><h1>' + esc(title) + '</h1><p class="subtitle" id="subtitle"></p></div>' +
+                '<span class="date-chip">' + esc(date) + '</span></div><div id="content"><div class="loading">Loading your workspace…</div></div></main>' +
+                '<footer class="footer">© ' + new Date().getFullYear() + ' University of Mirpur · Course Selection &amp; Advising System</footer></div>';
+    }
+
+    bindNavigation() {
+        const { $ } = this.dependencies;
+        const sidebar = $('#workspace-sidebar');
+        const drawer = $('#workspace-drawer');
+        const trigger = $('.menu-toggle');
+        const close = $('.menu-close', sidebar);
+        const mobile = window.matchMedia('(max-width: 720px)');
+        const listener = { signal: this.signal };
+        const search = $('#dashboard-search');
+        if (search) document.addEventListener('keydown', event => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
+                event.preventDefault();
+                search.click();
+            }
+        }, listener);
+
+        trigger.addEventListener('click', () => {
+            drawer.append(sidebar);
+            drawer.showModal();
+            trigger.setAttribute('aria-expanded', 'true');
+            ($('[aria-current="page"]', sidebar) || close).focus();
+        }, listener);
+        close.addEventListener('click', () => drawer.close(), listener);
+        drawer.addEventListener('click', event => {
+            if (event.target === drawer) drawer.close();
+        }, listener);
+        drawer.addEventListener('close', () => {
+            if (drawer.open) return;
+            drawer.before(sidebar);
+            trigger.setAttribute('aria-expanded', 'false');
+            if (mobile.matches) trigger.focus();
+        }, listener);
+        mobile.addEventListener('change', () => {
+            if (!mobile.matches && drawer.open) drawer.close();
+        }, listener);
+    }
 }

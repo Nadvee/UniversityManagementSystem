@@ -1,5 +1,6 @@
 package com.mirpur.advising.advising;
 import com.mirpur.advising.account.DashboardAssembler;
+import com.mirpur.advising.account.DashboardTaskService;
 import com.mirpur.advising.catalog.CachedCatalogService;
 import com.mirpur.advising.catalog.CatalogService;
 import com.mirpur.advising.drop.DropService;
@@ -18,12 +19,19 @@ import static com.mirpur.advising.shared.security.FeaturePermission.ADVISING_ACC
     private final DropService dropService;
     private final PreAdvisingService preAdvising;
     private final Map<String,DashboardAssembler> dashboards;
-    public StudentService(StudentRepository db,Access access,AdvisingService advising,CachedCatalogService cache,SeatService seats,CatalogService catalog,List<DashboardAssembler> dashboards,DropService dropService,PreAdvisingService preAdvising) {
+    private final DashboardTaskService tasks;
+    public StudentService(StudentRepository db,Access access,AdvisingService advising,CachedCatalogService cache,SeatService seats,CatalogService catalog,List<DashboardAssembler> dashboards,DropService dropService,PreAdvisingService preAdvising,DashboardTaskService tasks) {
         this.db=db; this.access=access; this.advising=advising; this.cache=cache; this.seats=seats; this.catalog=catalog; this.dropService=dropService;
         this.preAdvising=preAdvising;
+        this.tasks=tasks;
         this.dashboards=dashboards.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(DashboardAssembler::role,x->x));
     }
-    public Object dashboard() { var user=db.dashboardUsersRecord(access.id()); return dashboards.get(str(user,"role")).assemble(user); }
+    public Map<String, Object> dashboard() {
+        var user = db.dashboardUsersRecord(access.id());
+        var dashboard = dashboards.get(str(user, "role")).assemble(user);
+        dashboard.put("tasks", tasks.list());
+        return dashboard;
+    }
     public Object state() {
         access.requirePermission(ADVISING_ACCESS);
         long student=access.id();
