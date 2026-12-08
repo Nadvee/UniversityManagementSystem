@@ -138,7 +138,7 @@ class WorkflowTests {
     }
     @Test @Order(6) void theWorkspacePagesAndLoginAreAvailable() throws Exception {
         for(String page:List.of("teacher/dashboard","teacher/course-selection","teacher/my-courses","teacher/attendance","teacher/grade-entry","admin/dashboard","admin/teachers","admin/students","admin/teacher-requests","admin/offerings","admin/advising-control","admin/alumni-card","admin/permissions","admin/routine","admin/audit","student/dashboard","student/pre-advising","student/advising","student/routine","student/drop","student/grade-report","login"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
-        for(String page:List.of("mock-gateway","admin/payments","student/rules","student/payment","student/payment-receipt"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
+        for(String page:List.of("mock-gateway","admin/payments","student/rules","student/payment","student/payment-receipt","student/profile","teacher/profile"))assertThat(mvc.perform(get("/"+page+".html")).andReturn().getResponse().getStatus()).as(page).isEqualTo(200);
         assertThat(mvc.perform(get("/admin/cache-performance.html")).andReturn().getResponse().getStatus()).isEqualTo(404);
     }
 
@@ -209,5 +209,59 @@ class WorkflowTests {
         assertThat(next.get("items").get(0).get("id").asLong()).isLessThan(items.get(24).get("id").asLong());
         var last = call("GET", path + "?page=9223372036854775807", admin, null, 200);
         assertThat(last.get("page").asLong()).isEqualTo(initial.get("pages").asLong());
+    }
+
+    @Test @Order(9) void profilesAreRoleScopedAndVisibleInAdminDetails() throws Exception {
+        String path = "/api/profile/me";
+        long studentId = db.count("SELECT id FROM users WHERE login_id='S002'");
+        long teacherId = db.count("SELECT id FROM users WHERE login_id='T001'");
+        call("GET", path, null, null, 401);
+        call("GET", path, admin, null, 403);
+        call("PUT", path, admin, Map.of("fullName", "Admin"), 403);
+        var blank = call("GET", path, other, null, 200);
+        assertThat(blank.get("full_name").asText()).isEqualTo("Student");
+        assertThat(blank.get("email").isNull()).isTrue();
+
+        var details = new LinkedHashMap<>(Map.of("fullName", "  Updated Student  ",
+                "permanentAddress", "House 4\nRajshahi", "presentAddress", "Dhaka",
+                "mobileNumber", "+880 1712-345678", "email", "student@example.test",
+                "fatherName", "Father's Name", "motherName", "Mother's Name"));
+        var saved = call("PUT", path, other, details, 200);
+        assertThat(saved.get("full_name").asText()).isEqualTo("Updated Student");
+        assertThat(call("GET", "/api/auth/me", other, null, 200).get("full_name").asText()).isEqualTo("Updated Student");
+        var studentView = call("GET", "/api/admin/students/" + studentId, admin, null, 200).get("profile");
+        assertThat(studentView.get("permanent_address").asText()).isEqualTo("House 4\nRajshahi");
+        assertThat(studentView.get("present_address").asText()).isEqualTo("Dhaka");
+        assertThat(studentView.get("mobile_number").asText()).isEqualTo("+880 1712-345678");
+        assertThat(studentView.get("email").asText()).isEqualTo("student@example.test");
+        assertThat(studentView.get("father_name").asText()).isEqualTo("Father's Name");
+        assertThat(studentView.get("mother_name").asText()).isEqualTo("Mother's Name");
+
+        var teacherBefore = call("GET", path, teacher, null, 200);
+        assertThat(teacherBefore.get("login_id").asText()).isEqualTo("T001");
+        assertThat(teacherBefore.get("email").isNull()).isTrue();
+        call("PUT", path, teacher, Map.of("fullName", "Wrong Name", "fatherName", "Inapplicable"), 400);
+        call("PUT", path, teacher, Map.of("fullName", "Wrong Name", "email", "invalid"), 400);
+        assertThat(call("GET", path, teacher, null, 200).get("full_name").asText()).isEqualTo("Teacher");
+
+        call("PUT", path, teacher, Map.of("fullName", "Updated Teacher", "presentAddress", "Mirpur",
+                "permanentAddress", "Sylhet", "email", "teacher@example.test", "mobileNumber", "01711111111"), 200);
+        var teacherView = call("GET", "/api/admin/teachers/" + teacherId, admin, null, 200).get("profile");
+        assertThat(teacherView.get("email").asText()).isEqualTo("teacher@example.test");
+        assertThat(teacherView.get("present_address").asText()).isEqualTo("Mirpur");
+        for (var profile : List.of(call("GET", path, teacher, null, 200), teacherView)) {
+            assertThat(profile.get("full_name").asText()).isEqualTo("Updated Teacher");
+            assertThat(profile.has("father_name") || profile.has("mother_name")).isFalse();
+        }
+        call("GET", "/api/admin/students/" + studentId, teacher, null, 403);
+        call("GET", "/api/admin/teachers/" + teacherId, other, null, 403);
+        assertThat(call("GET", path, other, null, 200).get("email").asText()).isEqualTo("student@example.test");
+
+        details.put("email", " ");
+        call("PUT", path, other, details, 200);
+        assertThat(call("GET", path, other, null, 200).get("email").isNull()).isTrue();
+        assertThat(db.count("SELECT COUNT(*) FROM account_profiles WHERE user_id=?", studentId)).isEqualTo(1);
+        call("DELETE", "/api/admin/students/" + studentId, admin, null, 200);
+        assertThat(db.count("SELECT COUNT(*) FROM account_profiles WHERE user_id=?", studentId)).isZero();
     }
 }

@@ -135,10 +135,22 @@ import org.springframework.stereotype.Repository;
         return database.count("SELECT COUNT(*) FROM users WHERE role=? AND (LOWER(full_name) LIKE LOWER(?) OR LOWER(login_id) LIKE LOWER(?))", args);
     }
     public Map < String, Object > studentDetailStudentsRecord(Object ... args) {
-        return database.one("SELECT u.full_name,u.login_id,s.*,d.name AS department FROM students s JOIN users u ON u.id=s.user_id JOIN departments d ON d.id=s.dept_id WHERE s.user_id=?", args);
+        return database.one("""
+                SELECT u.full_name,u.login_id,s.*,d.name AS department,p.permanent_address,
+                       p.present_address,p.mobile_number,p.email,p.father_name,p.mother_name
+                FROM students s JOIN users u ON u.id=s.user_id JOIN departments d ON d.id=s.dept_id
+                LEFT JOIN account_profiles p ON p.user_id=s.user_id
+                WHERE s.user_id=?
+                """, args);
     }
     public Map < String, Object > teacherDetailTeachersRecord(Object ... args) {
-        return database.one("SELECT u.full_name,u.login_id,t.*,d.name AS department FROM teachers t JOIN users u ON u.id=t.user_id LEFT JOIN departments d ON d.id=t.dept_id WHERE t.user_id=?", args);
+        return database.one("""
+                SELECT u.full_name,u.login_id,t.*,d.name AS department,p.permanent_address,
+                       p.present_address,p.mobile_number,p.email
+                FROM teachers t JOIN users u ON u.id=t.user_id LEFT JOIN departments d ON d.id=t.dept_id
+                LEFT JOIN account_profiles p ON p.user_id=t.user_id
+                WHERE t.user_id=?
+                """, args);
     }
     public List < Map < String, Object >> teacherDetailCatalogueList(Object ... args) {
         return database.list(CatalogSql.SELECT + " WHERE s.teacher_id=? AND s.semester_id=?", args);

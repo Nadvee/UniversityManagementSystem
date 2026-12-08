@@ -7,6 +7,17 @@ export class AccountDirectoryPage extends AdminPage {
         const { $, esc, api, post, toast, table, panel, body, badge, actions, button, input, select, form, courseColumns, modal } = this.ui.bindings(this.api);
         const student = page === 'students';
         const gradeTable = new GradeReportTable(this.ui);
+        const columns = [
+            ['ID', row => '<span class="code">' + esc(row.login_id) + '</span>'],
+            ['Name', 'full_name'],
+            ...(student ? [['Subject', 'subject'], ['CGPA', row => row.cgpa == null ? 'N/A' : Number(row.cgpa).toFixed(2)],
+                ['Standing', row => badge(row.status)]] : [['Department', row => esc(row.department || 'Not assigned')]]),
+            ['Account', row => badge(row.active ? 'Active' : 'Inactive')],
+            ['Actions', row => '<div class="actions">' +
+                button(row.active ? 'Deactivate' : 'Activate', 'account-status', row.id, row.active ? 'danger' : 'light') +
+                button('Delete', 'account-delete', row.id, 'danger') + '</div>'],
+            ['', row => button('Details', 'account-detail', row.id, 'light')]
+        ];
         let current = 1, q = '', d;
         $('#subtitle').textContent = student ? 'Create student accounts and follow their academic progress.' : 'Manage faculty accounts, departments and assigned sections.';
         const load = this.watch(async () => {
@@ -18,7 +29,12 @@ export class AccountDirectoryPage extends AdminPage {
             return result;
         }, result => {
             d = result;
-            content.innerHTML = panel(student ? 'Student directory' : 'Faculty directory', body('<form id="account-search" class="actions"><input class="search-input search-wide" name="q" value="' + esc(q) + '" placeholder="Search name or ID" aria-label="Search name or ID"><button class="btn light">Search</button></form>') + table(d.items, [['ID', r => '<span class="code">' + esc(r.login_id) + '</span>'], ['Name', 'full_name'], ...(student ? [['Subject', 'subject'], ['CGPA', r => r.cgpa == null ? 'N/A' : Number(r.cgpa).toFixed(2)], ['Standing', r => badge(r.status)]] : [['Department', r => esc(r.department || 'Not assigned')]]), ['Account', r => badge(r.active ? 'Active' : 'Inactive')], ['Actions', r => '<div class="actions">' + button('View details', 'account-detail', r.id, 'light') + button(r.active ? 'Deactivate' : 'Activate', 'account-status', r.id, r.active ? 'danger' : 'light') + button('Delete', 'account-delete', r.id, 'danger') + '</div>']]) + '<div class="pagination">' + button('Previous', 'account-prev', '', 'light') + '<span>Page ' + current + ' · ' + d.total + ' records</span>' + button('Next', 'account-next', '', 'light') + '</div>', '', button(student ? 'Add Student' : 'Add Teacher', 'account-add', '', 'gold'));
+            content.innerHTML = panel(student ? 'Student directory' : 'Faculty directory',
+                body('<form id="account-search" class="actions"><input class="search-input search-wide" name="q" value="' +
+                    esc(q) + '" placeholder="Search name or ID" aria-label="Search name or ID"><button class="btn light">Search</button></form>') +
+                table(d.items, columns) + '<div class="pagination">' + button('Previous', 'account-prev', '', 'light') +
+                '<span>Page ' + current + ' · ' + d.total + ' records</span>' + button('Next', 'account-next', '', 'light') +
+                '</div>', '', button(student ? 'Add Student' : 'Add Teacher', 'account-add', '', 'gold'));
             form('#account-search', async (data) => { q = data.q; current = 1; await load(); });
             const prev = $('[data-action=account-prev]'), next = $('[data-action=account-next]');
             prev.disabled = current === 1;
@@ -62,10 +78,29 @@ export class AccountDirectoryPage extends AdminPage {
             if (action === 'account-detail') {
                 const path = '/admin/' + page + '/' + id;
                 const markup = detail => {
-                const p = detail.profile;
-                const info = (student ? '' : '<div class="profile-line"><span>Department</span><strong>' + esc(p.department || 'Not assigned') + '</strong></div>') + '<div class="profile-line"><span>Name</span><strong>' + esc(p.full_name) + '</strong></div><div class="profile-line"><span>ID</span><strong>' + esc(p.login_id) + '</strong></div>';
-                const results = detail.gradeReport ? '<h3 class="layout-2">Results</h3>' + gradeTable.render(detail.gradeReport, true) : '';
-                return info + (student ? '<div class="profile-line"><span>Subject / CGPA</span><strong>' + esc(p.subject) + ' / ' + esc(p.cgpa ?? 'N/A') + "</strong></div><h3 class=\"layout-2\">Confirmed courses</h3>" + table(detail.state.confirmed, courseColumns) + "<h3 class=\"layout-2\">Courses on hold</h3>" + table(detail.state.holds, courseColumns) + results : "<h3 class=\"layout-2\">Assigned courses</h3>" + table(detail.sections, courseColumns) + "<h3 class=\"layout-2\">Course choices</h3>" + table(detail.choices, [['Code', 'code'], ['Course', 'name'], ['Status', r => badge(r.status)], ['Source', 'source']]));
+                    const p = detail.profile;
+                    const fields = [
+                        ['Full name', p.full_name], ['ID', p.login_id],
+                        student ? ['Subject / CGPA', (p.subject ?? '—') + ' / ' + (p.cgpa ?? 'N/A')]
+                            : ['Department', p.department || 'Not assigned'],
+                        ['Mobile number', p.mobile_number], ['Email', p.email],
+                        ['Permanent address', p.permanent_address], ['Present address', p.present_address]
+                    ];
+                    if (student) {
+                        fields.push(["Father's name", p.father_name], ["Mother's name", p.mother_name]);
+                    }
+                    const info = '<div class="account-personal-details">' + fields.map(([label, value]) =>
+                        '<div class="profile-line"><span>' + esc(label) + '</span><strong>' +
+                        esc(value || '—') + '</strong></div>').join('') + '</div>';
+                    if (student) {
+                        const results = detail.gradeReport
+                            ? '<h3 class="layout-2">Results</h3>' + gradeTable.render(detail.gradeReport, true) : '';
+                        return info + '<h3 class="layout-2">Confirmed courses</h3>' + table(detail.state.confirmed, courseColumns) +
+                            '<h3 class="layout-2">Courses on hold</h3>' + table(detail.state.holds, courseColumns) + results;
+                    }
+                    return info + '<h3 class="layout-2">Assigned courses</h3>' + table(detail.sections, courseColumns) +
+                        '<h3 class="layout-2">Course choices</h3>' +
+                        table(detail.choices, [['Code', 'code'], ['Course', 'name'], ['Status', r => badge(r.status)], ['Source', 'source']]);
                 };
                 const dialog = modal(student ? 'Student details' : 'Teacher details', markup(await api(path)));
                 this.watchDialog(dialog, () => api(path), detail => { $('.dialog-body', dialog).innerHTML = markup(detail); });

@@ -8,9 +8,9 @@ import { StudentDashboardPage } from '../src/main/resources/static/js/pages/stud
 import { AdvisingControlPage } from '../src/main/resources/static/js/pages/admin/AdvisingControlPage.js';
 
 const pages = {
-    TEACHER: ['dashboard', 'course-selection', 'my-courses', 'attendance', 'grade-entry'],
+    TEACHER: ['dashboard', 'profile', 'course-selection', 'my-courses', 'attendance', 'grade-entry'],
     ADMIN: ['dashboard', 'teachers', 'students', 'teacher-requests', 'offerings', 'routine', 'advising-control', 'permissions', 'payments', 'audit', 'alumni-card'],
-    STUDENT: ['dashboard', 'rules', 'pre-advising', 'advising', 'routine', 'drop', 'grade-report', 'payment']
+    STUDENT: ['dashboard', 'profile', 'rules', 'pre-advising', 'advising', 'routine', 'drop', 'grade-report', 'payment']
 };
 const allowed = new Set(['index.html', 'login.html', 'mock-gateway.html', 'student/payment-receipt.html']);
 const app = { innerHTML: '' };
@@ -78,4 +78,4 @@ await action('window-delete', '1'); assert.equal(windows.length, 1);
 await forms.get('#delete-window-form')(); assert.equal(windows.length, 0); assert.equal(dialog.closed, true);
 assert.ok(calls.every(call => !/cache|seat/.test(call.path)));
 control.destroy();
-console.log('Workspace checks passed: 25 role pages, mock checkout, correct menus and dashboard links, and advising controls.');
+console.log('Workspace checks passed: 27 role pages, mock checkout, correct menus and dashboard links, and advising controls.');

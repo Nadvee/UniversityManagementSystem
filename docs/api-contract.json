@@ -65,6 +65,11 @@
       "PostMapping\"/add\"",
       "RequestMapping\"/api/pre-advising\""
     ],
+    "ProfileController.java": [
+      "GetMapping\"/me\"",
+      "PutMapping\"/me\"",
+      "RequestMapping\"/api/profile\""
+    ],
     "StudentController.java": [
       "DeleteMapping\"/advising/hold/{id}\"",
       "GetMapping\"/advising/courses\"",
@@ -98,7 +103,7 @@
       "RequestMapping\"/api/teacher\""
     ]
   },
-  "schemaSha256": "5b081df59232f92d419d3c607be3e7be3d2d7d4e025820d41f4a4749aa056cfd",
+  "schemaSha256": "a26fc61b835b7788036d14142980f407309a0351a75202151f0e262d0beba760",
   "pages": [
     "admin/advising-control.html",
     "admin/alumni-card.html",
@@ -121,17 +126,20 @@
     "student/payment-receipt.html",
     "student/payment.html",
     "student/pre-advising.html",
+    "student/profile.html",
     "student/routine.html",
     "student/rules.html",
     "teacher/attendance.html",
     "teacher/course-selection.html",
     "teacher/dashboard.html",
     "teacher/grade-entry.html",
-    "teacher/my-courses.html"
+    "teacher/my-courses.html",
+    "teacher/profile.html"
   ],
   "approvedExtension": "2026-11-06: first-time password setup for admin-provisioned student/teacher IDs; account_password_setup table and /api/auth/setup-password route added.",
   "tables": [
     "account_password_setup",
+    "account_profiles",
     "advising_holds",
     "advising_rules",
     "advising_window_sections",
