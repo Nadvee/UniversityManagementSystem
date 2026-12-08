@@ -26,7 +26,6 @@ export class ApplicationShell extends Component {
                 '<div><strong>University of Mirpur</strong><small>ACADEMIC PORTAL</small></div></a>' +
                 '<button class="menu-close" type="button" aria-label="Close navigation">×</button></div>' +
                 '<div class="nav-label">' + roleName + ' workspace</div><nav class="nav-items">' + navigation + '</nav>' +
-                '<div class="sidebar-foot">Course Selection &amp; Advising</div>' +
             '</aside><dialog class="workspace-drawer" id="workspace-drawer" aria-label="' + roleName + ' navigation"></dialog>' +
             '<div class="shell" data-workspace="' + workspace + '"><header class="topbar">' +
                 '<button class="menu-toggle" type="button" aria-label="Open navigation" aria-controls="workspace-drawer" aria-haspopup="dialog" aria-expanded="false">☰</button>' +
