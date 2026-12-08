@@ -84,6 +84,7 @@ export class AccountDirectoryPage extends AdminPage {
                         student ? ['Subject / CGPA', (p.subject ?? '—') + ' / ' + (p.cgpa ?? 'N/A')]
                             : ['Department', p.department || 'Not assigned'],
                         ['Mobile number', p.mobile_number], ['Email', p.email],
+                        ['Blood group', p.blood_group],
                         ['Permanent address', p.permanent_address], ['Present address', p.present_address]
                     ];
                     if (student) {

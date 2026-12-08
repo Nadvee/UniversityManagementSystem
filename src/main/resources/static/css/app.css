@@ -12,6 +12,7 @@
 .layout-5{margin-top:20px}
 .layout-6{margin-top:10px}
 .layout-7{margin-top:18px}
+#profile-form .form-grid{align-items:start}
 .account-personal-details .profile-line{gap:1rem}
 .account-personal-details strong{text-align:right;white-space:pre-line;overflow-wrap:anywhere;min-width:0}
 .layout-8{margin-top:15px}

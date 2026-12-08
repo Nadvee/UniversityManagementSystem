@@ -221,19 +221,22 @@ class WorkflowTests {
         var blank = call("GET", path, other, null, 200);
         assertThat(blank.get("full_name").asText()).isEqualTo("Student");
         assertThat(blank.get("email").isNull()).isTrue();
+        assertThat(blank.get("blood_group").isNull()).isTrue();
 
         var details = new LinkedHashMap<>(Map.of("fullName", "  Updated Student  ",
                 "permanentAddress", "House 4\nRajshahi", "presentAddress", "Dhaka",
-                "mobileNumber", "+880 1712-345678", "email", "student@example.test",
+                "mobileNumber", "+880 1712-345678", "email", "student@example.test", "bloodGroup", "AB+",
                 "fatherName", "Father's Name", "motherName", "Mother's Name"));
         var saved = call("PUT", path, other, details, 200);
         assertThat(saved.get("full_name").asText()).isEqualTo("Updated Student");
+        assertThat(saved.get("blood_group").asText()).isEqualTo("AB+");
         assertThat(call("GET", "/api/auth/me", other, null, 200).get("full_name").asText()).isEqualTo("Updated Student");
         var studentView = call("GET", "/api/admin/students/" + studentId, admin, null, 200).get("profile");
         assertThat(studentView.get("permanent_address").asText()).isEqualTo("House 4\nRajshahi");
         assertThat(studentView.get("present_address").asText()).isEqualTo("Dhaka");
         assertThat(studentView.get("mobile_number").asText()).isEqualTo("+880 1712-345678");
         assertThat(studentView.get("email").asText()).isEqualTo("student@example.test");
+        assertThat(studentView.get("blood_group").asText()).isEqualTo("AB+");
         assertThat(studentView.get("father_name").asText()).isEqualTo("Father's Name");
         assertThat(studentView.get("mother_name").asText()).isEqualTo("Mother's Name");
 
@@ -242,15 +245,18 @@ class WorkflowTests {
         assertThat(teacherBefore.get("email").isNull()).isTrue();
         call("PUT", path, teacher, Map.of("fullName", "Wrong Name", "fatherName", "Inapplicable"), 400);
         call("PUT", path, teacher, Map.of("fullName", "Wrong Name", "email", "invalid"), 400);
+        call("PUT", path, teacher, Map.of("fullName", "Wrong Name", "bloodGroup", "X+"), 400);
         assertThat(call("GET", path, teacher, null, 200).get("full_name").asText()).isEqualTo("Teacher");
 
         call("PUT", path, teacher, Map.of("fullName", "Updated Teacher", "presentAddress", "Mirpur",
-                "permanentAddress", "Sylhet", "email", "teacher@example.test", "mobileNumber", "01711111111"), 200);
+                "permanentAddress", "Sylhet", "email", "teacher@example.test", "mobileNumber", "01711111111",
+                "bloodGroup", "O-"), 200);
         var teacherView = call("GET", "/api/admin/teachers/" + teacherId, admin, null, 200).get("profile");
         assertThat(teacherView.get("email").asText()).isEqualTo("teacher@example.test");
         assertThat(teacherView.get("present_address").asText()).isEqualTo("Mirpur");
         for (var profile : List.of(call("GET", path, teacher, null, 200), teacherView)) {
             assertThat(profile.get("full_name").asText()).isEqualTo("Updated Teacher");
+            assertThat(profile.get("blood_group").asText()).isEqualTo("O-");
             assertThat(profile.has("father_name") || profile.has("mother_name")).isFalse();
         }
         call("GET", "/api/admin/students/" + studentId, teacher, null, 403);
@@ -258,8 +264,11 @@ class WorkflowTests {
         assertThat(call("GET", path, other, null, 200).get("email").asText()).isEqualTo("student@example.test");
 
         details.put("email", " ");
+        details.put("bloodGroup", "");
         call("PUT", path, other, details, 200);
-        assertThat(call("GET", path, other, null, 200).get("email").isNull()).isTrue();
+        var cleared = call("GET", path, other, null, 200);
+        assertThat(cleared.get("email").isNull()).isTrue();
+        assertThat(cleared.get("blood_group").isNull()).isTrue();
         assertThat(db.count("SELECT COUNT(*) FROM account_profiles WHERE user_id=?", studentId)).isEqualTo(1);
         call("DELETE", "/api/admin/students/" + studentId, admin, null, 200);
         assertThat(db.count("SELECT COUNT(*) FROM account_profiles WHERE user_id=?", studentId)).isZero();

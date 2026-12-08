@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS account_profiles (
     present_address VARCHAR(500),
     mobile_number VARCHAR(32),
     email VARCHAR(254),
+    blood_group VARCHAR(3),
     father_name VARCHAR(120),
     mother_name VARCHAR(120),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE

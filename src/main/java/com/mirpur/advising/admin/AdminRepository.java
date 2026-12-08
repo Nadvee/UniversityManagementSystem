@@ -137,7 +137,7 @@ import org.springframework.stereotype.Repository;
     public Map < String, Object > studentDetailStudentsRecord(Object ... args) {
         return database.one("""
                 SELECT u.full_name,u.login_id,s.*,d.name AS department,p.permanent_address,
-                       p.present_address,p.mobile_number,p.email,p.father_name,p.mother_name
+                       p.present_address,p.mobile_number,p.email,p.blood_group,p.father_name,p.mother_name
                 FROM students s JOIN users u ON u.id=s.user_id JOIN departments d ON d.id=s.dept_id
                 LEFT JOIN account_profiles p ON p.user_id=s.user_id
                 WHERE s.user_id=?
@@ -146,7 +146,7 @@ import org.springframework.stereotype.Repository;
     public Map < String, Object > teacherDetailTeachersRecord(Object ... args) {
         return database.one("""
                 SELECT u.full_name,u.login_id,t.*,d.name AS department,p.permanent_address,
-                       p.present_address,p.mobile_number,p.email
+                       p.present_address,p.mobile_number,p.email,p.blood_group
                 FROM teachers t JOIN users u ON u.id=t.user_id LEFT JOIN departments d ON d.id=t.dept_id
                 LEFT JOIN account_profiles p ON p.user_id=t.user_id
                 WHERE t.user_id=?

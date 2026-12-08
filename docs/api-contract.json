@@ -103,7 +103,7 @@
       "RequestMapping\"/api/teacher\""
     ]
   },
-  "schemaSha256": "a26fc61b835b7788036d14142980f407309a0351a75202151f0e262d0beba760",
+  "schemaSha256": "35b7ef89b1331cb43f038a371e4e8740313769640ab3cbb18aebbca27d14638e",
   "pages": [
     "admin/advising-control.html",
     "admin/alumni-card.html",

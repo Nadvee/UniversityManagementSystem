@@ -16,7 +16,7 @@ class ProfilePage extends AuthenticatedPage {
 
     render() {
         const { content, profile, user } = this.context;
-        const { $, api, body, esc, form, input, panel, toast } = this.ui.bindings(this.api);
+        const { $, api, body, esc, form, input, panel, select, toast } = this.ui.bindings(this.api);
         const fields = [
             ['Full name', 'fullName', 'text', profile.full_name, 120, 'name'],
             ['Mobile number', 'mobileNumber', 'tel', profile.mobile_number, 32, 'tel'],
@@ -29,10 +29,14 @@ class ProfilePage extends AuthenticatedPage {
         const address = (label, key, value) =>
             '<div class="field"><label for="' + key + '">' + label + '</label>' +
             '<textarea id="' + key + '" name="' + key + '" maxlength="500" rows="3">' + esc(value ?? '') + '</textarea></div>';
-        const textFields = fields.map(([label, key, type, value]) =>
-            input(label, key, type, value ?? '', key === 'fullName')).join('');
+        const [fullName, mobileNumber, email, ...parents] = fields.map(([label, key, type, value]) =>
+            input(label, key, type, value ?? '', key === 'fullName'));
+        const bloodGroups = [['', 'Select blood group'],
+            ...['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(group => [group, group])];
+        const bloodGroup = select('Blood group', 'bloodGroup', bloodGroups, profile.blood_group ?? '');
         content.innerHTML = panel('Personal details', body(
-            '<form id="profile-form"><div class="form-grid two">' + textFields +
+            '<form id="profile-form"><div class="form-grid two">' +
+            fullName + mobileNumber + email + bloodGroup + parents.join('') +
             address('Permanent address', 'permanentAddress', profile.permanent_address) +
             address('Present address', 'presentAddress', profile.present_address) +
             '</div><div class="actions layout-7"><button type="submit" class="btn">Save profile</button></div></form>'
