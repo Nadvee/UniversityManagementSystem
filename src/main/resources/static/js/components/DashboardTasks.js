@@ -1,4 +1,5 @@
 import { Component } from '../core/Component.js';
+import { ButtonFeedback } from './ButtonFeedback.js';
 
 const dueFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -49,8 +50,8 @@ export class DashboardTasks extends Component {
             '<div class="field"><label for="task-title">Task name</label><input id="task-title" name="title" required maxlength="160" value="' +
             esc(task?.title) + '"></div><div class="field"><label for="task-date">Due date (optional)</label>' +
             '<input type="date" id="task-date" name="dueDate" min="1000-01-01" max="9999-12-31" value="' + esc(task?.due_date) + '"></div>' +
-            '<div class="task-form-actions"><button type="submit" class="btn">' + (task ? 'Save changes' : 'Add task') + '</button>' +
-            (task ? '<button type="submit" value="delete" formnovalidate class="btn danger">Delete task</button>' : '') +
+            '<div class="task-form-actions"><button type="submit" class="btn" data-pending-label="Saving…">' + (task ? 'Save changes' : 'Add task') + '</button>' +
+            (task ? '<button type="submit" value="delete" formnovalidate class="btn danger" data-pending-label="Deleting…">Delete task</button>' : '') +
             '</div></fieldset></form>');
         dialog.classList.add('dashboard-task-dialog');
         dialog.setAttribute('aria-label', title);
@@ -71,13 +72,13 @@ export class DashboardTasks extends Component {
             const dueDate = $('#task-date', dialog).value || null;
             fields.disabled = true;
             try {
-                await this.runBusy(async () => {
+                await this.runBusy(() => ButtonFeedback.run(event.submitter ?? $('button[type=submit]', fields), async () => {
                     if (remove) await api.request('/dashboard/tasks/' + task.id, { method: 'DELETE' });
                     else if (task) await api.request('/dashboard/tasks/' + task.id, { method: 'PUT', body: { title: name, dueDate } });
                     else await api.post('/dashboard/tasks', { title: name, dueDate });
                     dialog.close();
                     await refresh();
-                });
+                }));
                 $(task && !remove ? '#task-edit-' + task.id : '#dashboard-task-add')?.focus({ preventScroll: true });
             } catch (error) {
                 toast(error.message, true);

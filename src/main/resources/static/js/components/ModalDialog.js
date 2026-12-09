@@ -1,7 +1,7 @@
 import { Component } from '../core/Component.js';
 export class ModalDialog extends Component {
     render(title, html) {
-        const { $, $$, esc, formData, toast } = this.dependencies;
+        const { $, esc } = this.dependencies;
         const previous = $('#modal');
         previous?.close();
         previous?.remove();

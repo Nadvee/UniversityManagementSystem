@@ -39,7 +39,7 @@ class ProfilePage extends AuthenticatedPage {
             fullName + mobileNumber + email + bloodGroup + parents.join('') +
             address('Permanent address', 'permanentAddress', profile.permanent_address) +
             address('Present address', 'presentAddress', profile.present_address) +
-            '</div><div class="actions layout-7"><button type="submit" class="btn">Save profile</button></div></form>'
+            '</div><div class="actions layout-7"><button type="submit" class="btn" data-pending-label="Saving…" data-success-label="Saved ✓" aria-live="polite">Save profile</button></div></form>'
         ), (this.requiredRole === 'STUDENT' ? 'Student ID' : 'Teacher ID') + ' · ' + profile.login_id);
 
         for (const [, key, , , limit, autocomplete] of fields) {

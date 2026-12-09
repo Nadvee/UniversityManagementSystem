@@ -1,5 +1,6 @@
 import { PublicPage } from '../core/PublicPage.js';
 import { PasswordSetupForm } from '../components/PasswordSetupForm.js';
+import { ButtonFeedback } from '../components/ButtonFeedback.js';
 export class LoginPage extends PublicPage {
     #passwordSetup;
     constructor() { super('login'); }
@@ -28,19 +29,24 @@ export class LoginPage extends PublicPage {
         });
         $('#login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            $('#login-error').textContent = '';
             const button = $('button', e.target);
-            button.disabled = true;
+            if (button.disabled) return;
+            $('#login-error').textContent = '';
+            const setup = $('#show-password-setup');
+            setup.disabled = true;
             try {
-                const result = await api('/auth/login', { method: 'POST', body: { id: $('#login-id').value.trim(), password: $('#login-password').value } });
+                const result = await ButtonFeedback.run(button, () => api('/auth/login', {
+                    method: 'POST', body: { id: $('#login-id').value.trim(), password: $('#login-password').value }
+                }));
                 this.session.save(result.token);
+                ButtonFeedback.confirm(button, 'Signed in ✓');
                 location.replace(this.session.homePath(result.role));
             }
             catch {
                 $('#login-error').textContent = 'Invalid ID or password.';
             }
             finally {
-                button.disabled = false;
+                setup.disabled = false;
             }
         });
     }

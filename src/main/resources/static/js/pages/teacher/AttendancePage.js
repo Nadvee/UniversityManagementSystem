@@ -69,13 +69,14 @@ export class AttendancePage extends TeacherPage {
             body('<div class="actions">' +
                 '<button class="btn light" type="button" data-attendance-status="PRESENT">Mark all present</button>' +
                 '<button class="btn light" type="button" data-attendance-status="ABSENT">Mark all absent</button>' +
-                '<button class="btn" type="submit">Save attendance</button></div>') + '</form>', detail);
+                '<button class="btn" type="submit" data-pending-label="Saving…" data-success-label="Saved ✓" aria-live="polite">Save attendance</button></div>') + '</form>', detail);
 
         const bulkButtons = $$('[data-attendance-status]', roster);
         const radios = $$('input[type=radio]', roster);
         for (const button of bulkButtons) {
             button.addEventListener('click', () => {
                 for (const radio of radios) radio.checked = radio.value === button.dataset.attendanceStatus;
+                button.form.dispatchEvent(new Event('input', { bubbles: true }));
             });
         }
         form('#attendance-marks', async marks => {

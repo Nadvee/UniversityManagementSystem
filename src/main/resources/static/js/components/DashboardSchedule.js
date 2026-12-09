@@ -29,7 +29,7 @@ export class DashboardSchedule extends Component {
             '<div class="dashboard-weekly-chart"><div class="chart-heading"><label for="dashboard-measure">This week</label>' +
             '<select id="dashboard-measure" aria-label="Weekly chart measure"><option value="classes">Classes</option>' +
             '<option value="hours"' + (this.#measure === 'hours' ? ' selected' : '') + '>Hours</option></select></div>' +
-            '<div class="dashboard-week" role="radiogroup" aria-label="Choose a day">' + this.#bars() + '</div></div></div>'),
+            '<div class="dashboard-week" role="radiogroup" aria-label="Choose a day" data-measure="' + this.#measure + '">' + this.#bars() + '</div></div></div>'),
             '', '<a class="dashboard-panel-link" href="' + esc(this.#href) + '">Full routine <span aria-hidden="true">→</span></a>');
     }
 
@@ -38,8 +38,7 @@ export class DashboardSchedule extends Component {
         const totals = [...this.#slots].map(([day, slots]) => ({
             day, count: slots.length, hours: slots.reduce((sum, slot) => sum + minutes(slot.end_time) - minutes(slot.start_time), 0) / 60
         }));
-        const measure = this.#measure === 'hours' ? 'hours' : 'count';
-        const peak = Math.max(0.01, ...totals.map(total => total[measure]));
+        const peak = Math.max(1, ...totals.map(total => Math.max(total.count, total.hours)));
         return totals.map(total => {
             const { day, count, hours } = total;
             const name = DAY_NAMES.get(day);
@@ -48,8 +47,9 @@ export class DashboardSchedule extends Component {
             return '<label class="dashboard-day"><input type="radio" name="dashboard-day" id="dashboard-day-' + day +
                 '" value="' + day + '"' + (this.#day === day ? ' checked' : '') + ' aria-controls="dashboard-day-classes" aria-label="' +
                 description + '" title="' + description + '">' +
-                '<span class="dashboard-day-count">' + (measure === 'hours' ? formattedHours : count) + '</span><span class="dashboard-day-track" aria-hidden="true">' +
-                '<span style="--dashboard-bar-fill:' + Math.round(total[measure] * 100 / peak) + '%"></span></span>' +
+                '<span class="dashboard-day-count" aria-hidden="true"><span class="class-count">' + count +
+                '</span><span class="hour-count">' + formattedHours + '</span></span><span class="dashboard-day-track" aria-hidden="true">' +
+                '<span style="--class-fill:' + (count * 100 / peak) + '%;--hour-fill:' + (hours * 100 / peak) + '%"></span></span>' +
                 '<span class="dashboard-day-label">' + name.slice(0, 3) + '</span></label>';
         }).join('');
     }
@@ -58,8 +58,8 @@ export class DashboardSchedule extends Component {
         const { $ } = this.dependencies;
         this.#content.addEventListener('change', ({ target }) => {
             if (target.id === 'dashboard-measure') {
-                this.#measure = target.value;
-                $('.dashboard-week', this.#content).innerHTML = this.#bars();
+                this.#measure = target.value === 'hours' ? 'hours' : 'classes';
+                $('.dashboard-week', this.#content).dataset.measure = this.#measure;
                 return;
             }
             if (target.name !== 'dashboard-day' || !DAY_NAMES.has(target.value)) return;

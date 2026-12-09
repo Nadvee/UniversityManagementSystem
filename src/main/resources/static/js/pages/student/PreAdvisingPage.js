@@ -6,7 +6,6 @@ export class PreAdvisingPage extends StudentPage {
     async render() {
         const { content } = this.context;
         const { $, $$, actions, api, body, button, courseColumns, esc, form, panel, post, table, toast } = this.ui.bindings(this.api);
-        const { signal } = this.ui;
         const fields = [
             ['dept', 'Department'], ['faculty', 'Faculty name'], ['courseName', 'Course name'], ['courseCode', 'Course code']
         ];

@@ -1,4 +1,5 @@
 import { TeacherPage } from '../../core/TeacherPage.js';
+import { ButtonFeedback } from '../../components/ButtonFeedback.js';
 
 export class GradeEntryPage extends TeacherPage {
     constructor() { super('grade-entry'); }
@@ -17,7 +18,7 @@ export class GradeEntryPage extends TeacherPage {
         content.innerHTML =
             panel('Assessment marks', body('<div class="form-grid two">' +
                 select('Section', 'grade-section', [['', 'Choose a section'], ...sectionOptions]) +
-                '<div><button type="button" class="btn light" id="grade-reload">Reload section</button></div></div>' +
+                '<div><button type="button" class="btn light" id="grade-reload" data-pending-label="Loading…">Reload section</button></div></div>' +
                 '<p id="grade-status" class="muted" role="status"></p>') + '<div id="grade-marks"></div>');
 
         const sectionInput = $('#grade-section', content);
@@ -67,7 +68,7 @@ export class GradeEntryPage extends TeacherPage {
                     '<input class="search-input grade-mark-input" type="number" min="0" step="0.01" name="mark-' +
                     esc(student.student_id) + '" value="' + esc(saved.get(student.student_id) ?? '') +
                     '" aria-label="' + esc('Obtained marks for ' + student.login_id) + '">'
-                ]]) + body('<div class="actions"><button type="submit" class="btn">Save marks</button>' +
+                ]]) + body('<div class="actions"><button type="submit" class="btn" data-pending-label="Saving…" aria-live="polite">Save marks</button>' +
                     '<button type="button" class="btn light" id="grade-discard">Discard unsaved changes</button></div>') +
                 '</fieldset></form>';
             const totalInput = $('#grade-total', marks);
@@ -115,6 +116,7 @@ export class GradeEntryPage extends TeacherPage {
                 });
                 dirty = false;
                 renderMarks();
+                ButtonFeedback.confirm($('button[type=submit]', marks));
                 toast('Marks saved to grade reports.');
             }));
         };
@@ -145,7 +147,7 @@ export class GradeEntryPage extends TeacherPage {
                 toast('Save or discard your changes before reloading.', true);
                 return;
             }
-            load(section);
+            ButtonFeedback.run(reload, () => load(section));
         }, { signal });
         update();
     }

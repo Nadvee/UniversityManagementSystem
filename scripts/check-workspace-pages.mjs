@@ -41,7 +41,7 @@ for (const [role, Page] of [['ADMIN', AdminDashboardPage], ['TEACHER', TeacherDa
         actions() {},
         $(selector) {
             if (!nodes.has(selector)) nodes.set(selector, {
-                innerHTML: '', addEventListener(event, handler) { this[event] = handler; }
+                innerHTML: '', dataset: {}, addEventListener(event, handler) { this[event] = handler; }
             });
             return nodes.get(selector);
         },
@@ -65,7 +65,11 @@ for (const [role, Page] of [['ADMIN', AdminDashboardPage], ['TEACHER', TeacherDa
         }
     });
     page.every = () => {};
+    const watch = page.watch.bind(page);
+    let refreshDashboard;
+    page.watch = (...args) => (refreshDashboard = watch(...args));
     await page.render();
+    assert.match(content.innerHTML, /class="dashboard-layout dashboard-entering"/);
     for (const match of content.innerHTML.matchAll(/href="([^"]+)"/g)) {
         const url = new URL(match[1], 'http://test/' + role.toLowerCase() + '/dashboard.html');
         assert.ok(allowed.has(url.pathname.slice(1)), 'Dashboard links to a removed page: ' + url.pathname);
@@ -86,13 +90,22 @@ for (const [role, Page] of [['ADMIN', AdminDashboardPage], ['TEACHER', TeacherDa
     } else {
         assert.match(content.innerHTML, /No classes scheduled for this day/);
         assert.match(content.innerHTML, /role="radiogroup" aria-label="Choose a day"/);
+        assert.match(content.innerHTML, /1 class, 1.5 hours/);
+        assert.match(content.innerHTML, /--class-fill:[\d.]+%;--hour-fill:100%/);
         assert.ok(content.innerHTML.includes('value="' + today + '" checked'));
         content.change({ target: { name: 'dashboard-day', value: chosenDay } });
         assert.match(nodes.get('#dashboard-day-classes').innerHTML, /Computer Fundamentals/);
         content.change({ target: { id: 'dashboard-measure', value: 'hours' } });
-        assert.match(nodes.get('.dashboard-week').innerHTML, /1 class, 1.5 hours/);
-        assert.ok(nodes.get('.dashboard-week').innerHTML.includes('value="' + chosenDay + '" checked'));
+        assert.equal(nodes.get('.dashboard-week').dataset.measure, 'hours');
+        assert.equal(nodes.get('.dashboard-week').innerHTML, '', 'Switching units must not replace the day controls.');
+        await refreshDashboard();
+        assert.ok(content.innerHTML.includes('data-measure="hours"'));
+        assert.ok(content.innerHTML.includes('value="' + chosenDay + '" checked'));
+        content.change({ target: { id: 'dashboard-measure', value: 'classes' } });
+        assert.equal(nodes.get('.dashboard-week').dataset.measure, 'classes');
     }
+    await refreshDashboard();
+    assert.doesNotMatch(content.innerHTML, /dashboard-entering/);
     page.destroy();
 }
 

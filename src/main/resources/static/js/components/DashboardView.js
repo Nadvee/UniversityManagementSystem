@@ -5,6 +5,7 @@ import { DashboardTasks } from './DashboardTasks.js';
 export class DashboardView extends Component {
     #search;
     #tasks;
+    #firstRender = true;
 
     constructor(kit) {
         super(kit);
@@ -16,8 +17,9 @@ export class DashboardView extends Component {
         this.#search.update(data, notices);
         const focused = document.activeElement;
         const focusId = focused?.id && content.contains(focused) ? focused.id : '';
-        content.innerHTML = '<div class="dashboard-layout"><div class="dashboard-primary">' + main +
+        content.innerHTML = '<div class="dashboard-layout' + (this.#firstRender ? ' dashboard-entering' : '') + '"><div class="dashboard-primary">' + main +
             '</div><aside class="dashboard-rail" aria-label="Tasks and updates">' + this.#tasks.render(data.tasks || []) + rail + '</aside></div>';
+        this.#firstRender = false;
         if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
     }
 

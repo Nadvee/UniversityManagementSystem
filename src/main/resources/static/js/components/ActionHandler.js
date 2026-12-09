@@ -1,4 +1,5 @@
 import { Component } from '../core/Component.js';
+import { ButtonFeedback } from './ButtonFeedback.js';
 export class ActionHandler extends Component {
     #handlers = [];
     #listening = false;
@@ -11,17 +12,13 @@ export class ActionHandler extends Component {
             const button = event.target.closest('[data-action]');
             if (!button || button.disabled)
                 return;
-            button.disabled = true;
             try {
-                await this.runBusy(async () => {
+                await this.runBusy(() => ButtonFeedback.run(button, async () => {
                     for (const callback of this.#handlers) await callback(button.dataset.action, button.dataset.id, button);
-                });
+                }));
             }
             catch (error) {
                 this.dependencies.toast(error.message, true);
-            }
-            finally {
-                button.disabled = false;
             }
         }, { signal: this.signal });
     }

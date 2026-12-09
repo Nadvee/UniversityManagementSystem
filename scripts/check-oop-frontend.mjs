@@ -4,12 +4,58 @@ import {BasePage} from '../src/main/resources/static/js/core/BasePage.js';
 import {StudentPage} from '../src/main/resources/static/js/core/StudentPage.js';
 import {AdminPage} from '../src/main/resources/static/js/core/AdminPage.js';
 import {ActionHandler} from '../src/main/resources/static/js/components/ActionHandler.js';
+import {FormView} from '../src/main/resources/static/js/components/FormView.js';
 import {Hold} from '../src/main/resources/static/js/models/Hold.js';
 import {WindowBanner} from '../src/main/resources/static/js/components/WindowBanner.js';
 import {AdvisingPage} from '../src/main/resources/static/js/pages/student/AdvisingPage.js';
 import {StudentDashboardPage} from '../src/main/resources/static/js/pages/student/StudentDashboardPage.js';
 
 const kit=new UiKit(),view=kit.bindings();
+const closeControl = new EventTarget();
+const modalElement = Object.assign(new EventTarget(), {
+    querySelector: () => closeControl,
+    showModal() { this.open = true; },
+    close() { this.open = false; }
+});
+globalThis.document = { querySelector: () => null, createElement: () => modalElement, body: { append() {} } };
+const modal = view.modal('Review <draft>', '<p>Summary</p>');
+assert.equal(modal.open, true);
+assert.match(modal.innerHTML, /Review &lt;draft&gt;/);
+closeControl.dispatchEvent(new Event('click'));
+assert.equal(modal.open, false);
+// Exercise real submit handling across a pending request, a retry, an edit and an error.
+const save = { textContent: 'Save attendance', disabled: false, isConnected: true,
+    dataset: { pendingLabel: 'Saving…', successLabel: 'Saved ✓' } };
+const unavailable = { disabled: true };
+const form = { addEventListener(type, handler) { this[type] = handler; } };
+const failures = [];
+const formKit = {
+    runBusy: handler => handler(),
+    bindings: () => ({
+        $: () => form,
+        $$: selector => selector.includes('data-confirmed') ? ('confirmed' in save.dataset ? [save] : []) : [save, unavailable],
+        formData: () => ({}), toast: message => failures.push(message)
+    })
+};
+let resolveRequest, rejectRequest, requests = 0;
+new FormView(formKit).render('#attendance-marks', () => {
+    requests++;
+    return new Promise((resolve, reject) => { resolveRequest = resolve; rejectRequest = reject; });
+});
+const submit = () => form.submit({ preventDefault() {}, submitter: save });
+let pending = submit();
+assert.deepEqual([save.textContent, save.ariaBusy, save.disabled], ['Saving…', 'true', true]);
+await submit();
+assert.equal(requests, 1);
+resolveRequest(); await pending;
+assert.deepEqual([save.textContent, save.ariaBusy, save.disabled], ['Saved ✓', null, false]);
+pending = submit();
+rejectRequest(new Error('Save failed')); await pending;
+assert.deepEqual([save.textContent, save.disabled, failures], ['Save attendance', false, ['Save failed']]);
+pending = submit();
+form.input(); resolveRequest(); await pending;
+assert.equal(save.textContent, 'Save attendance', 'Edits made after submission must not be marked saved.');
+assert.equal(unavailable.disabled, true, 'A disabled sibling must stay disabled.');
 assert.match(view.table([{name:'<student>'}],[['Student','name']]),/&lt;student&gt;/);
 assert.match(view.input('Capacity','capacity','number',0),/value="0"/);
 assert.match(view.select('Department','department',[['CSE','Computing']],'CSE'),/selected/);

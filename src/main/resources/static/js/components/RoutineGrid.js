@@ -1,7 +1,7 @@
 import { Component } from '../core/Component.js';
 export class RoutineGrid extends Component {
     render(rows, emptyTitle = 'Your routine is ready for a fresh start.', emptyHint = 'Confirm courses in Advising to see your weekly classes.') {
-        const { $, $$, esc, formData, toast } = this.dependencies;
+        const { esc } = this.dependencies;
         const days = ['SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU'];
         const times = [...new Set(rows.map(r => r.start_time))].sort();
         if (!rows.length)
