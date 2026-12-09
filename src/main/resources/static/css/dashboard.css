@@ -95,6 +95,12 @@
 }
 .dashboard-stat:nth-child(2) { --tile: #0d5c53; }
 .dashboard-stat:nth-child(3) { --tile: var(--gold); --tile-ink: var(--navy-dark); }
+:is([data-workspace="student"], [data-workspace="teacher"]) .dashboard-stat:nth-child(2) {
+    --tile: #bbd8ef; --tile-ink: var(--navy-dark);
+}
+:is([data-workspace="student"], [data-workspace="teacher"]) .dashboard-stat:nth-child(3) {
+    --tile: #FF7A59;
+}
 .dashboard-stat:hover { transform: translateY(-2px); box-shadow: 0 5px 14px #112d4e22; }
 .dashboard-stat-top { display: contents; }
 .dashboard-stat-label { grid-area: label; font-size: 12px; font-weight: 650; }

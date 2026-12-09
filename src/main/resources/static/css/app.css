@@ -16,12 +16,8 @@
 .account-personal-details .profile-line{gap:1rem}
 .account-personal-details strong{text-align:right;white-space:pre-line;overflow-wrap:anywhere;min-width:0}
 
-.university-logo, .login-wordmark { display: block; width: 100%; height: auto; }
-.login-brand-inner {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
-    align-items: center; gap: clamp(12px, 2vw, 24px); width: min(100%, 388px, 75vh);
-}
-.login-brand h1 { min-width: 0; margin: 0; color: #fff; }
+.university-logo { display: block; width: 100%; height: auto; }
+.login-brand h1 { width: min(100%, 340px, 60vh); margin: 0; color: #fff; }
 .login-form .btn:not(.light):hover { background: var(--university-navy); text-decoration: underline; }
 .sidebar-masthead { position: relative; border-bottom: 1px solid #ffffff15; }
 .sidebar .brand {
@@ -41,7 +37,7 @@
 .workspace-drawer .sidebar { position: static; width: 100%; height: 100%; transform: none; }
 @media (max-width: 720px) {
     .login-brand { padding: clamp(8px, 2vh, 12px) 20px; }
-    .login-brand-inner { width: min(100%, 258px, 52vh); gap: clamp(10px, 2.5vw, 16px); }
+    .login-brand h1 { width: min(100%, 190px, 25vh); }
     #app > .sidebar { display: none; }
     .menu-toggle, .menu-close {
         display: grid; place-items: center; width: 40px; height: 40px; flex: none;
