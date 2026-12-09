@@ -22,8 +22,9 @@ export class ApplicationShell extends Component {
         document.title = title + ' | University of Mirpur';
         $('#app').innerHTML =
             '<aside class="sidebar" id="workspace-sidebar" data-workspace="' + workspace + '">' +
-                '<div class="sidebar-masthead"><a class="brand" href="/' + workspace + '/dashboard.html"><span class="crest" aria-hidden="true">M</span>' +
-                '<div><strong>University of Mirpur</strong><small>ACADEMIC PORTAL</small></div></a>' +
+                '<div class="sidebar-masthead"><a class="brand" href="/' + workspace + '/dashboard.html" aria-label="University of Mirpur ' + roleName + ' dashboard">' +
+                '<img class="university-logo" src="/images/university-of-mirpur.png" width="960" height="960" alt="University of Mirpur">' +
+                '<small>ACADEMIC PORTAL</small></a>' +
                 '<button class="menu-close" type="button" aria-label="Close navigation">×</button></div>' +
                 '<div class="nav-label">' + roleName + ' workspace</div><nav class="nav-items">' + navigation + '</nav>' +
             '</aside><dialog class="workspace-drawer" id="workspace-drawer" aria-label="' + roleName + ' navigation"></dialog>' +

@@ -7,6 +7,10 @@ export class AlumniCardPage extends AdminPage {
     async render() {
         const { content, ref } = this.context;
         const { $, body, esc, input, panel } = this.ui.bindings();
+        const { signal } = this.ui;
+        const logo = $('#workspace-sidebar .university-logo');
+        await logo.decode();
+        if (signal.aborted) return;
         const departments = ref.departments.map(department =>
             '<option value="' + esc(department.name) + '">' + esc(department.code) + '</option>'
         ).join('');
@@ -30,7 +34,6 @@ export class AlumniCardPage extends AdminPage {
                 '<canvas width="638" height="1012" role="img" aria-label="Alumni card preview"></canvas></div>') +
             '</div>';
 
-        const { signal } = this.ui;
         const details = $('#alumni-card-form', content);
         const name = $('#alumni-name', details);
         const id = $('#alumni-id', details);
@@ -38,7 +41,7 @@ export class AlumniCardPage extends AdminPage {
         const photoInput = $('#alumni-photo', details);
         const photoStatus = $('#alumni-photo-status', details);
         const download = $('button[type=submit]', details);
-        const card = new AlumniCard($('canvas', content));
+        const card = new AlumniCard($('canvas', content), logo);
         name.maxLength = 120;
         id.maxLength = 60;
         department.maxLength = 120;

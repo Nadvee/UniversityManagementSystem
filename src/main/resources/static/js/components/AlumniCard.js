@@ -1,10 +1,12 @@
 export class AlumniCard {
     #canvas;
     #context;
+    #logo;
 
-    constructor(canvas) {
+    constructor(canvas, logo) {
         this.#canvas = canvas;
         this.#context = canvas.getContext('2d');
+        this.#logo = logo;
         if (!this.#context) throw new Error('Your browser could not open the card preview.');
     }
 
@@ -12,7 +14,7 @@ export class AlumniCard {
         const canvas = this.#canvas;
         const ctx = this.#context;
         const center = canvas.width / 2;
-        const navy = '#112d4e';
+        const navy = getComputedStyle(canvas).getPropertyValue('--university-navy').trim();
         const gold = '#e7b448';
         const muted = '#53647b';
         ctx.textBaseline = 'middle';
@@ -26,17 +28,8 @@ export class AlumniCard {
         ctx.fillStyle = gold;
         ctx.fillRect(0, 218, canvas.width, 7);
 
-        // Match the gold M shield used in the portal sidebar.
-        ctx.beginPath();
-        ctx.moveTo(center - 34, 30);
-        ctx.lineTo(center + 34, 30);
-        ctx.lineTo(center + 34, 86);
-        ctx.lineTo(center, 106);
-        ctx.lineTo(center - 34, 86);
-        ctx.closePath();
-        ctx.fill();
-        this.#text('M', center, 64, 40, navy, { family: 'Georgia, serif' });
-        this.#text('University of Mirpur', center, 145, 39, '#ffffff', { family: 'Georgia, serif' });
+        const logoSize = 156;
+        ctx.drawImage(this.#logo, center - logoSize / 2, 12, logoSize, logoSize);
         this.#text('ALUMNI CARD', center, 189, 22, gold);
 
         this.#portrait(photo, center);
